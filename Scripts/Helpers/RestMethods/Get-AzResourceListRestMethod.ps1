@@ -22,7 +22,7 @@ function Get-AzResourceListRestMethod {
         $statusCode = $response.StatusCode
         if ($statusCode -lt 200 -or $statusCode -ge 300) {
             $content = $response.Content
-            Write-Warning "Policy Exemption error for scope '$Scope' $($statusCode) -- $($content)"
+            Write-Warning "Resource list error for '$path' $($statusCode) -- $($content)"
             return @{ value = @() }
         }
 
