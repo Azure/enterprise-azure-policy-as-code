@@ -31,9 +31,16 @@ function Get-AzResourceListRestMethod {
         $nextLink = ($response.Content | ConvertFrom-Json -Depth 100 -AsHashtable).nextLink
         while ($null -ne $nextLink) {
             $appendURL = (([uri]$nextlink).Query -split '&')[-1]
-            $response = Invoke-AzRestMethod -Path ($path + '&' + $appendURL)  -Method GET
-            $resources.value += ($response.Content | ConvertFrom-Json -Depth 100 -AsHashtable).value
-            $nextLink = ($response.Content | ConvertFrom-Json -Depth 100 -AsHashtable).nextLink
+            $pagePath = $path + '&' + $appendURL
+            $response = Invoke-AzRestMethod -Path $pagePath -Method GET
+            $statusCode = $response.StatusCode
+            if ($statusCode -lt 200 -or $statusCode -ge 300) {
+                Write-Warning "Resource list error for page '$pagePath' $($statusCode) -- $($response.Content)"
+                break
+            }
+            $page = $response.Content | ConvertFrom-Json -Depth 100 -AsHashtable
+            $resources.value += $page.value
+            $nextLink = $page.nextLink
         }
         return $resources
     }
