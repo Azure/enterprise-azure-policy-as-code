@@ -791,7 +791,7 @@ function Build-ExemptionsPlan {
                             $policyAssignmentId = $calculatedPolicyAssignment.id
                             $policyAssignmentName = $calculatedPolicyAssignment.name
                             $policyAssignmentReferenceIds = $calculatedPolicyAssignment.policyDefinitionReferenceIds
-                            $policyAssignmentPerPolicyReferenceIdTable = $calculatedPolicyAssignment.perPolicyReferenceIdTable
+                            $policyAssignmentPerPolicyReferenceIdTable = $calculatedPolicyAssignment.byPolicyDefinitionIdReferences
                             $policyAssignmentByPolicyReferenceIds = $calculatedPolicyAssignment.policyDefinitionReferenceIds
                             $allowReferenceIdsInRow = $calculatedPolicyAssignment.allowReferenceIdsInRow
                             $isPolicyAssignment = $calculatedPolicyAssignment.isPolicyAssignment
@@ -869,7 +869,7 @@ function Build-ExemptionsPlan {
                                                 }
                                                 else {
                                                     if ($policyAssignmentPerPolicyReferenceIdTable.ContainsKey($policyDefinitionId)) {
-                                                        $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$policyDefinitionId
+                                                        $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$policyDefinitionId.referenceIds
                                                         $null = $policyDefinitionReferenceIdsAugmented.AddRange($referenceIds)
                                                     }
                                                     else {
@@ -877,9 +877,9 @@ function Build-ExemptionsPlan {
                                                     }
                                                 }
                                             }
-                                            elseif ($referenceId -contains "/providers/Microsoft.Authorization/policyDefinitions/") {
+                                            elseif ($referenceId.Contains("/providers/Microsoft.Authorization/policyDefinitions/")) {
                                                 if ($policyAssignmentPerPolicyReferenceIdTable.ContainsKey($referenceId)) {
-                                                    $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$referenceId
+                                                    $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$referenceId.referenceIds
                                                     $null = $policyDefinitionReferenceIdsAugmented.AddRange($referenceIds)
                                                 }
                                                 else {
@@ -1089,7 +1089,7 @@ function Build-ExemptionsPlan {
                                                             Write-SimplePropertyDiff -PropertyName "Exemption Category" -OldValue $deployedManagedExemption.exemptionCategory -NewValue $exemptionCategory -Indent 8
                                                         }
                                                         "*expires*" {
-                                                            Write-SimplePropertyDiff -PropertyName "Expiration Date" -OldValue $deployedManagedExemption.expiresOn -NewValue $exemptionExpiresOn -Indent 8
+                                                            Write-SimplePropertyDiff -PropertyName "Expiration Date" -OldValue $deployedManagedExemption.expiresOn -NewValue $expiresOn -Indent 8
                                                         }
                                                         "*metadata*" {
                                                             # Filter Azure system-managed properties and EPAC-managed pacOwnerId from metadata display
