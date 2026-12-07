@@ -88,6 +88,54 @@ Describe 'Policy assignment REST paths' {
     }
 }
 
+Describe 'Policy definition REST payload' {
+    BeforeEach {
+        Mock Invoke-AzRestMethod {
+            $script:capturedPayload = $Payload
+            [pscustomobject]@{
+                StatusCode = 200
+                Content    = '{}'
+            }
+        }
+        Mock Write-ModernStatus
+    }
+
+    It 'preserves escaped brackets in nested deployment templates' {
+        $definition = [pscustomobject]@{
+            id          = '/providers/Microsoft.Authorization/policyDefinitions/test-policy'
+            name        = 'test-policy'
+            displayName = 'Test policy'
+            description = 'Test definition'
+            metadata    = @{}
+            mode        = 'All'
+            parameters  = @{}
+            policyRule  = @{
+                then = @{
+                    details = @{
+                        deployment = @{
+                            properties = @{
+                                template = @{
+                                    resources = @(
+                                        @{
+                                            properties = @{
+                                                value = "[[concat(parameters('x'), '-y')]"
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Set-AzPolicyDefinitionRestMethod -DefinitionObj $definition -ApiVersion '2025-03-01'
+
+        $script:capturedPayload | Should -Match ([regex]::Escape("[[concat(parameters('x'), '-y')]"))
+    }
+}
+
 Describe 'Policy exemption REST paths' {
     BeforeEach {
         Mock Invoke-AzRestMethod {
