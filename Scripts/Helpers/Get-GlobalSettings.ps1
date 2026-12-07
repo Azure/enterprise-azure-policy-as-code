@@ -190,6 +190,11 @@ function Get-GlobalSettings {
                 $filterRoleAssignmentsByEffect = [bool] $filterRoleAssignmentsByEffectRaw
             }
 
+            $keepDeclaredNotScopes = $false
+            if ($null -ne $pacEnvironment.keepDeclaredNotScopes) {
+                $keepDeclaredNotScopes = [bool] $pacEnvironment.keepDeclaredNotScopes
+            }
+
             $desiredState = @{
                 strategy                             = "undefined"
                 keepDfcSecurityAssignments           = $false
@@ -383,6 +388,7 @@ function Get-GlobalSettings {
                 policyDefinitionsScopes             = $policyDefinitionsScopes
                 skipResourceValidationForExemptions = $skipResourceValidationForExemptions
                 filterRoleAssignmentsByEffect       = $filterRoleAssignmentsByEffect
+                keepDeclaredNotScopes               = $keepDeclaredNotScopes
                 doNotDisableDeprecatedPolicies      = $doNotDisableDeprecatedPolicies
                 desiredState                        = $desiredState
                 managedIdentityLocation             = $managedIdentityLocation
