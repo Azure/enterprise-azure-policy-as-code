@@ -924,9 +924,7 @@ function Build-ExemptionsPlan {
                             $clonedMetadata = Get-DeepCloneAsOrderedHashtable $metadata
                             $clonedMetadata.pacOwnerId = $PacEnvironment.pacOwnerId
                             $clonedMetadata.epacMetadata = $orderedEpacMetadata
-                            if (!$clonedMetadata.ContainsKey("deployedBy")) {
-                                $clonedMetadata.deployedBy = $PacEnvironment.deployedBy
-                            }
+                            Set-DefaultDeployedByMetadata -Metadata $clonedMetadata -DefaultDeployedBy $PacEnvironment.deployedBy
 
                             # Create a new ordered hash table
                             $orderedClonedMetadata = [ordered]@{}

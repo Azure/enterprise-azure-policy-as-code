@@ -104,6 +104,7 @@ $scriptRoot = Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/Select-PacEnvironment.ps1"
 
 . "$PSScriptRoot/Set-AzCloudTenantSubscription.ps1"
+. "$PSScriptRoot/Set-DefaultDeployedByMetadata.ps1"
 . "$PSScriptRoot/Set-ExportNode.ps1"
 . "$PSScriptRoot/Set-ExportNodeAncestors.ps1"
 . "$PSScriptRoot/Set-UniqueRoleAssignmentScopes.ps1"
