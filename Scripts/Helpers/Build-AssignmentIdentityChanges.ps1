@@ -243,14 +243,8 @@ function Build-AssignmentIdentityChanges {
             }
         }
     }
-    elseif ($existingLocation -ne $definedLocation) {
-        # location change
-        if ($null -eq $definedLocation) {
-            $definedLocation = "."
-        }
-        $changedIdentityStrings += "identityLocation $existingLocation->$definedLocation"
-        $replaced = $true
-    }
+    # No existing identity and none required: the location is only sent to Azure when an identity is required
+    # (see Set-AzPolicyAssignmentRestMethod), so a differing location on the deployed assignment must not trigger a replace.
 
     $numberOfChanges = 0
     if ($addedList.Count -gt 0) {
