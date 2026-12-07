@@ -88,6 +88,68 @@ Describe 'Policy assignment REST paths' {
     }
 }
 
+Describe 'Policy assignment REST payload' {
+    BeforeEach {
+        Mock Invoke-AzRestMethod {
+            $script:capturedPayload = $Payload
+            [pscustomobject]@{
+                StatusCode = 200
+                Content    = '{}'
+            }
+        }
+        Mock Write-ModernStatus
+        Mock Get-DeepCloneAsOrderedHashtable { [ordered]@{} }
+    }
+
+    It 'includes the existing location when updating an assignment without an identity' {
+        $assignment = @{
+            id               = '/providers/Microsoft.Authorization/policyAssignments/assignment'
+            name             = 'assignment'
+            displayName      = 'Assignment'
+            parameters       = @{}
+            identityRequired = $false
+            existingLocation = 'australiaeast'
+        }
+
+        Set-AzPolicyAssignmentRestMethod -AssignmentObj $assignment -ApiVersion '2025-03-01'
+        $payload = $script:capturedPayload | ConvertFrom-Json
+
+        $payload.location | Should -Be 'australiaeast'
+    }
+
+    It 'does not add a location to a new assignment without an identity' {
+        $assignment = @{
+            id               = '/providers/Microsoft.Authorization/policyAssignments/assignment'
+            name             = 'assignment'
+            displayName      = 'Assignment'
+            parameters       = @{}
+            identityRequired = $false
+        }
+
+        Set-AzPolicyAssignmentRestMethod -AssignmentObj $assignment -ApiVersion '2025-03-01'
+        $payload = $script:capturedPayload | ConvertFrom-Json
+
+        $payload.PSObject.Properties.Name -contains 'location' | Should -BeFalse
+    }
+
+    It 'uses the managed identity location for an assignment with an identity' {
+        $assignment = @{
+            id                      = '/providers/Microsoft.Authorization/policyAssignments/assignment'
+            name                    = 'assignment'
+            displayName             = 'Assignment'
+            parameters              = @{}
+            identityRequired        = $true
+            identity                = @{ type = 'SystemAssigned' }
+            managedIdentityLocation = 'westus'
+        }
+
+        Set-AzPolicyAssignmentRestMethod -AssignmentObj $assignment -ApiVersion '2025-03-01'
+        $payload = $script:capturedPayload | ConvertFrom-Json
+
+        $payload.location | Should -Be 'westus'
+    }
+}
+
 Describe 'Policy exemption REST paths' {
     BeforeEach {
         Mock Invoke-AzRestMethod {
