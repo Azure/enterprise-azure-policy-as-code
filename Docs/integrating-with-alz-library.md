@@ -55,7 +55,7 @@ This file contains information that drives the sync process. The file includes m
    New-ALZPolicyDefaultStructure -DefinitionsRootFolder .\Definitions -Type ALZ -PacEnvironmentSelector "epac-dev"
 
    # Create a default file for ALZ policies specifying a tagged release of the ALZ Library 
-   New-ALZPolicyDefaultStructure -DefinitionsRootFolder .\Definitions -Type ALZ -Tag "platform/alz/2026.10.0"
+   New-ALZPolicyDefaultStructure -DefinitionsRootFolder .\Definitions -Type ALZ -Tag "platform/alz/2026.11.0"
 
    # Create a default file for ALZ policies by providing a path to a cloned/modified library 
    New-ALZPolicyDefaultStructure -DefinitionsRootFolder .\Definitions -Type ALZ -LibraryPath <<path to library>>
@@ -146,7 +146,7 @@ For `Deploy-Private-DNS-Zones`, a missing or blank `private_dns_zone_subscriptio
    Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type ALZ -PacEnvironmentSelector "epac-dev"
 
    # Sync the ALZ policies and assign to the "epac-dev" PAC environment. Specify a released version of the ALZ library
-   Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type ALZ -PacEnvironmentSelector "epac-dev" -Tag "platform/alz/2026.10.0"
+   Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type ALZ -PacEnvironmentSelector "epac-dev" -Tag "platform/alz/2026.11.0"
 
    # Sync the ALZ policies from a cloned/modified library
    Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type ALZ -PacEnvironmentSelector "epac-dev" -LibraryPath <<path to library>>
@@ -155,7 +155,7 @@ For `Deploy-Private-DNS-Zones`, a missing or blank `private_dns_zone_subscriptio
    Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type AMBA -PacEnvironmentSelector "epac-dev"
 
    # Sync the AMBA policies and assign to the "epac-dev" PAC environment. Specify a released version of the ALZ library
-   Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type AMBA -PacEnvironmentSelector "epac-dev" -Tag "platform/amba/2025.06.0"
+   Sync-ALZPolicyFromLibrary -DefinitionsRootFolder .\Definitions -Type AMBA -PacEnvironmentSelector "epac-dev" -Tag "platform/amba/2026.10.0"
    ```
 
    Carefully review the generated policy assignments and ensure all parameter and scope information is correct.
