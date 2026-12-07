@@ -585,7 +585,8 @@ function Build-AssignmentDefinitionAtLeaf {
 
         $parameterObject = Build-AssignmentParameterObject `
             -AssignmentParameters $baseAssignment.parameters `
-            -ParametersInPolicyDefinition $parametersInPolicyDefinition
+            -ParametersInPolicyDefinition $parametersInPolicyDefinition `
+            -KeepDefaultParameterValues:$PacEnvironment.keepDefaultParameterValues
 
         if ($parameterObject.psbase.Count -gt 0) {
             $baseAssignment.parameters = $parameterObject
