@@ -24,13 +24,13 @@ function Get-AzPolicyOrSetDefinitions {
     $excludedIds = $null
     switch ($DefinitionType) {
         policyDefinitions {
-            $query = "PolicyResources | where type == 'microsoft.authorization/policydefinitions'"
+            $query = "PolicyResources | where type == 'microsoft.authorization/policydefinitions' | order by id asc"
             $progressItemName = "Policy definitions"
             $excludedIds = $desiredState.excludedPolicyDefinitions
             $progressIncrement = 1000
         }
         policySetDefinitions {
-            $query = "PolicyResources | where type == 'microsoft.authorization/policysetdefinitions'"
+            $query = "PolicyResources | where type == 'microsoft.authorization/policysetdefinitions' | order by id asc"
             $progressItemName = "Policy Set definitions"
             $excludedIds = $desiredState.excludedPolicySetDefinitions
             $progressIncrement = 250
