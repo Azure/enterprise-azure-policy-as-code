@@ -261,7 +261,7 @@ function Out-DocumentationForPolicyAssignments {
                     $null = $allLines.Add("| Policy Set Id | $($assignmentsDetail.policySetId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
                     $null = $allLines.Add("| Category | ``$($assignmentsDetail.category)`` |")
-                    $null = $allLines.Add("| Description | $($assignmentsDetail.description) |")  
+                    $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
                 if (!$assignmentsDetail.policySetId -and $assignmentsDetail.policyDefinitionId) {
                     $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
@@ -272,7 +272,7 @@ function Out-DocumentationForPolicyAssignments {
                     $null = $allLines.Add("| Policy Definition Id | $($assignmentsDetail.policyDefinitionId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
                     $null = $allLines.Add("| Category | ``$($assignmentsDetail.category)`` |")
-                    $null = $allLines.Add("| Description | $($assignmentsDetail.description) |")  
+                    $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
             }
         }
@@ -345,9 +345,8 @@ function Out-DocumentationForPolicyAssignments {
                     $groupNamesText = "| "
                 }
             }
-            # Escape |, which would end the table cell
-            $policyDisplayName = $_.displayName -replace '\|', '\|'
-            $policyDescription = $_.description -replace '\|', '\|'
+            $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+            $policyDescription = ConvertTo-MarkdownCellText $_.description
             # Add to Main Markdown
             $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) $($groupNamesText)|$($addedEffectColumns)")
             # Add to sub-page markdown
@@ -457,9 +456,8 @@ function Out-DocumentationForPolicyAssignments {
                     }
                 }
                 if ($hasParameters) {
-                    # Escape |, which would end the table cell
-                    $policyDisplayName = $_.displayName -replace '\|', '\|'
-                    $policyDescription = $_.description -replace '\|', '\|'
+                    $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                    $policyDescription = ConvertTo-MarkdownCellText $_.description
                     # Add to main markdown
                     $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) |$($addedParametersColumns)")
                     # Add to sub-page markdown
