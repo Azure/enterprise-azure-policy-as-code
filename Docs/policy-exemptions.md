@@ -407,19 +407,18 @@ Legacy column `policyAssignmentId` is still supported for backward compatibility
   - Empty to exempt all Policies in the Policy Set
   - One of the [options as detailed above](#specifying-policydefinitionreferenceids)
 
-## Exemptions for deleted resources
+## Exemption errors
 
-When a resource, resource group or subscription in an Exemption's scope no longer exists, `Build-DeploymentPlans` logs a warning and skips that scope. An Exemption already deployed there is kept.
+By default, `Build-DeploymentPlans` logs a warning and skips an Exemption entry it can't plan. Two switches turn the two kinds of problem into plan failures:
 
-With `-FailOnExemptionError $true`, a missing scope fails the plan, as do the errors that matter more: an Assignment, Policy or Policy Set that isn't found. For example, renaming an Assignment without updating its Exemptions deletes them when `FailOnExemptionError` is off.
-
-If resources come and go often in your estate, add `-AllowMissingExemptionScopes $true` to keep failing on those errors while missing scopes stay warnings:
+- `-FailOnMissingExemptionAssignment` fails the plan when an entry references a Policy Assignment, Policy or Policy Set that isn't found. Without it, renaming an Assignment without updating its Exemptions deletes the deployed Exemptions.
+- `-FailOnMissingExemptionScope` fails the plan when a scope in the entry (resource, resource group or subscription) doesn't exist. Without it, the scope is skipped and an Exemption already deployed there is kept. If resources come and go often in your estate, leave this off. A mistyped scope looks the same as a deleted one.
 
 ```ps1
-Build-DeploymentPlans -PacEnvironmentSelector tenant -FailOnExemptionError $true -AllowMissingExemptionScopes $true
+Build-DeploymentPlans -PacEnvironmentSelector tenant -FailOnMissingExemptionAssignment
 ```
 
-A mistyped scope looks the same as a deleted one, so it's also a warning with this setting.
+`-FailOnExemptionError $true` is deprecated. It's the same as setting both switches, and can't be combined with either.
 
 ## Moving from Excluded Scopes to Exemptions
 

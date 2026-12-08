@@ -12,8 +12,8 @@ BeforeAll {
     function Invoke-ExemptionsPlan {
         param (
             [object[]] $ExemptionRows,
-            [bool] $FailOnExemptionError = $false,
-            [bool] $AllowMissingExemptionScopes = $false,
+            [bool] $FailOnMissingAssignment = $false,
+            [bool] $FailOnMissingScope = $false,
             [hashtable] $ScopeTable = (New-ScopeTable),
             [hashtable] $DeployedManagedExemptions = @{}
         )
@@ -60,8 +60,8 @@ BeforeAll {
             -Assignments @{ replace = @{} } `
             -DeployedExemptions @{ managed = $DeployedManagedExemptions } `
             -Exemptions $exemptions `
-            -FailOnExemptionError $FailOnExemptionError `
-            -AllowMissingExemptionScopes $AllowMissingExemptionScopes `
+            -FailOnMissingAssignment $FailOnMissingAssignment `
+            -FailOnMissingScope $FailOnMissingScope `
             -WarningAction SilentlyContinue `
             -InformationAction SilentlyContinue 6>$null 2>$null
         $exemptions
@@ -108,13 +108,13 @@ BeforeAll {
     }
 }
 
-Describe 'Build-ExemptionsPlan with resources that do not exist' {
+Describe 'Build-ExemptionsPlan with a resource that does not exist' {
     BeforeEach {
         # The subscription's resource list does not contain the exempted storage account.
         Mock Get-AzResourceListRestMethod { , @() }
     }
 
-    It 'keeps the deployed exemption and plans no create when FailOnExemptionError is off' {
+    It 'keeps the deployed exemption and plans no create by default' {
         $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -DeployedManagedExemptions (New-DeployedExemption)
 
         $plan.delete.Keys | Should -Not -Contain $script:exemptionId
@@ -122,27 +122,27 @@ Describe 'Build-ExemptionsPlan with resources that do not exist' {
         $plan.numberOfOrphans | Should -Be 1
     }
 
-    It 'fails the plan when FailOnExemptionError is on' {
-        { Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnExemptionError $true } |
+    It 'fails the plan with FailOnMissingScope' {
+        { Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnMissingScope $true } |
             Should -Throw '*errors in 1 file*'
     }
 
-    It 'skips the row and keeps the deployed exemption when FailOnExemptionError and AllowMissingExemptionScopes are on' {
-        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnExemptionError $true -AllowMissingExemptionScopes $true -DeployedManagedExemptions (New-DeployedExemption)
+    It 'skips the row and keeps the deployed exemption with FailOnMissingAssignment only' {
+        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnMissingAssignment $true -DeployedManagedExemptions (New-DeployedExemption)
 
         $plan.new.Count | Should -Be 0
         $plan.delete.Keys | Should -Not -Contain $script:exemptionId
         $plan.numberOfOrphans | Should -Be 1
     }
 
-    It 'skips the row when the resource group is gone too' {
-        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnExemptionError $true -AllowMissingExemptionScopes $true -ScopeTable (New-ScopeTable -WithoutResourceGroup)
+    It 'skips the row with FailOnMissingAssignment only when the resource group is gone too' {
+        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnMissingAssignment $true -ScopeTable (New-ScopeTable -WithoutResourceGroup)
 
         $plan.new.Count | Should -Be 0
     }
 
-    It 'still fails on a resource group scope outside the scope tree without AllowMissingExemptionScopes' {
-        { Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow -Scope $script:rgScope) -FailOnExemptionError $true -ScopeTable (New-ScopeTable -WithoutResourceGroup) } |
+    It 'fails the plan with FailOnMissingScope on a resource group scope outside the scope tree' {
+        { Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow -Scope $script:rgScope) -FailOnMissingScope $true -ScopeTable (New-ScopeTable -WithoutResourceGroup) } |
             Should -Throw '*errors in 1 file*'
     }
 }
@@ -153,23 +153,29 @@ Describe 'Build-ExemptionsPlan with an assignment that does not exist' {
         $script:renamedAssignmentId = "$script:rootScope/providers/Microsoft.Authorization/policyAssignments/st-deny-renamed"
     }
 
-    It 'plans the deployed exemption for deletion when FailOnExemptionError is off' {
+    It 'plans the deployed exemption for deletion by default' {
         $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow -PolicyAssignmentId $script:renamedAssignmentId) -DeployedManagedExemptions (New-DeployedExemption)
 
         $plan.delete.Keys | Should -Contain $script:exemptionId
     }
 
-    It 'still fails the plan when AllowMissingExemptionScopes is on' {
-        { Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow -PolicyAssignmentId $script:renamedAssignmentId) -FailOnExemptionError $true -AllowMissingExemptionScopes $true } |
+    It 'fails the plan with FailOnMissingAssignment' {
+        { Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow -PolicyAssignmentId $script:renamedAssignmentId) -FailOnMissingAssignment $true } |
             Should -Throw '*errors in 1 file*'
+    }
+
+    It 'still plans the deletion with FailOnMissingScope only' {
+        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow -PolicyAssignmentId $script:renamedAssignmentId) -FailOnMissingScope $true -DeployedManagedExemptions (New-DeployedExemption)
+
+        $plan.delete.Keys | Should -Contain $script:exemptionId
     }
 }
 
 Describe 'Build-ExemptionsPlan with a resource that exists' {
-    It 'plans a new exemption when FailOnExemptionError and AllowMissingExemptionScopes are on' {
+    It 'plans a new exemption with both switches on' {
         Mock Get-AzResourceListRestMethod { , @(@{ id = $script:resourceScope }) }
 
-        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnExemptionError $true -AllowMissingExemptionScopes $true
+        $plan = Invoke-ExemptionsPlan -ExemptionRows @(New-ExemptionRow) -FailOnMissingAssignment $true -FailOnMissingScope $true
 
         $plan.new.Keys | Should -Contain $script:exemptionId
     }
