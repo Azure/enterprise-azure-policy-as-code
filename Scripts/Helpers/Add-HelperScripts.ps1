@@ -84,6 +84,7 @@ $scriptRoot = Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/Get-PolicyAssignmentsDetails.ps1"
 . "$PSScriptRoot/Get-PolicyResourceProperties.ps1"
 . "$PSScriptRoot/Get-ScrubbedString.ps1"
+. "$PSScriptRoot/Get-SortedDocumentationCategories.ps1"
 
 . "$PSScriptRoot/Merge-AssignmentParametersEx.ps1"
 . "$PSScriptRoot/Merge-ExportNodeAncestors.ps1"
