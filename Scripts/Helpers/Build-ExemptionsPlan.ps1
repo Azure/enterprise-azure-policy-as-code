@@ -13,6 +13,7 @@ function Build-ExemptionsPlan {
         $Exemptions,
         [switch]$SkipNotScopedExemptions,
         [bool] $FailOnExemptionError = $false,
+        [bool] $AllowMissingExemptionScopes = $false,
         [switch] $DetailedOutput
     )
 
@@ -34,6 +35,8 @@ function Build-ExemptionsPlan {
     $desiredStateStrategy = $desiredState.strategy
     $resourceIdsBySubscriptionId = @{}
     $validateResources = -not $PacEnvironment.skipResourceValidationForExemptions
+    # A scope that no longer exists (deleted resource, resource group or subscription) is an error only when FailOnExemptionError is set without AllowMissingExemptionScopes
+    $failOnMissingScope = $FailOnExemptionError -and -not $AllowMissingExemptionScopes
 
     $now = Get-Date -AsUTC
     #endregion read files and cache data structures
@@ -656,7 +659,7 @@ function Build-ExemptionsPlan {
                                         $resourceIdsBySubscriptionId.Add($subscriptionId, $resourceIds)
                                     }
                                     if ($resourceStatus -eq "individualResourceDoesNotExists") {
-                                        if ($FailOnExemptionError) {
+                                        if ($failOnMissingScope) {
                                             Write-ModernStatus -Message "Row $($entryNumber): Resource '$currentScope' does not exist." -Status "error" -Indent 4
                                             $errorInfo.errorsInFile++
                                             $errorInfo.hasErrors = $true
@@ -685,7 +688,7 @@ function Build-ExemptionsPlan {
                             else {
                                 Write-ModernStatus -Message "Exemption entry $($entryNumber): Exemption scope $($currentScope) not found in current scope tree for root `n      $($PacEnvironment.deploymentRootScope), skipping entry." -Status "warning" -Indent 4
                                 $scopeIsValid = $false
-                                if ($FailOnExemptionError) {
+                                if ($failOnMissingScope) {
                                     Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "Exemption scope $($currentScope) not found in current scope tree for root $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                                 }
                             }       

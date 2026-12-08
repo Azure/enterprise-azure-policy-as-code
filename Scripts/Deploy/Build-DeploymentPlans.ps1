@@ -91,6 +91,9 @@ param (
     [Parameter(HelpMessage = "If set, the plan will fail when exemptions reference assignments or scopes not found in the current root scope.")]
     [bool] $FailOnExemptionError = $false,
 
+    [Parameter(HelpMessage = "With FailOnExemptionError, report exemption scopes that no longer exist (resources, resource groups or subscriptions) as warnings instead of errors. Other exemption errors still fail the plan.")]
+    [bool] $AllowMissingExemptionScopes = $false,
+
     [Parameter(HelpMessage = "If set, shows detailed line-by-line diffs similar to terraform plan.")]
     [switch] $DetailedOutput,
 
@@ -518,6 +521,7 @@ if ($buildSelections.buildAny) {
                 -Exemptions $exemptions `
                 -SkipNotScopedExemptions `
                 -FailOnExemptionError $FailOnExemptionError `
+                -AllowMissingExemptionScopes $AllowMissingExemptionScopes `
                 -DetailedOutput:$DetailedOutput
         }
         else {
@@ -533,6 +537,7 @@ if ($buildSelections.buildAny) {
                 -DeployedExemptions $deployedPolicyResources.policyExemptions `
                 -Exemptions $exemptions `
                 -FailOnExemptionError $FailOnExemptionError `
+                -AllowMissingExemptionScopes $AllowMissingExemptionScopes `
                 -DetailedOutput:$DetailedOutput
         }
     }

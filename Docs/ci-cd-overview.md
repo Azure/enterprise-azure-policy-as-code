@@ -53,6 +53,8 @@ For saving the output related to ```Build-DeploymentPlans``` there is global var
 | `BuildExemptionsOnly` | If set, only builds the Exemptions plan. This useful to fast-track Exemption when utilizing [Release Flow](#advanced-cicd-with-release-flow) Default: not set. |
 | `SkipExemptions`| If set exemptions will not be built as part of the plan. |
 | `DetailedOutput` | Displays detailed policy change information. |
+| `FailOnExemptionError` | Fails the plan when an Exemption references a Policy, Policy Set or Assignment that isn't found, or a scope or resource that doesn't exist. Default: `$false`, which logs a warning and skips the entry. |
+| `AllowMissingExemptionScopes` | With `FailOnExemptionError`, logs a warning and skips entries whose scope or resource no longer exists instead of failing the plan. Other Exemption errors still fail it. See [Exemptions for deleted resources](policy-exemptions.md#exemptions-for-deleted-resources). Default: `$false`. |
 | `SuppressVersionUpdateInformation` | Suppresses the default informational reporting about available major version updates for built-in Policy and Policy Set definitions. |
 | `AutoUpgradeMajorVersions` | Plans an upgrade to the latest major version for built-in Policy and Policy Set Assignments which do not specify `definitionVersion` in the assignment files. Explicitly versioned Assignments are never upgraded automatically. Planned automatic upgrades are reported as warnings. |
 | `ReportMajorVersionUpdates` | Deprecated compatibility switch. Major version update information is now reported by default; use `SuppressVersionUpdateInformation` to disable it. |
