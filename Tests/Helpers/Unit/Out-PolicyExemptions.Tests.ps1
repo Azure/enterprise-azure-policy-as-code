@@ -50,4 +50,37 @@ Describe 'Out-PolicyExemptions null metadata' {
         $epacExport = Get-Content -Raw -Path (Join-Path $TestDrive 'test/epac-exemptions.json') | ConvertFrom-Json
         $epacExport.exemptions[0].PSObject.Properties.Name | Should -Not -Contain 'metadata'
     }
+
+    It 'preserves null array entries in EPAC-ready custom metadata' {
+        $exemptions = @{
+            exemption = @{
+                name               = 'exemption'
+                exemptionCategory  = 'Waiver'
+                scope              = '/providers/Microsoft.Management/managementGroups/test'
+                policyAssignmentId = '/providers/Microsoft.Authorization/policyAssignments/test'
+                status             = 'active'
+                metadata           = @{
+                    custom     = @('first', $null, 'last')
+                    customNull = $null
+                }
+            }
+        }
+
+        Out-PolicyExemptions `
+            -Exemptions $exemptions `
+            -Assignments @{} `
+            -PacEnvironment @{ pacSelector = 'test' } `
+            -PolicyExemptionsFolder $TestDrive `
+            -ActiveExemptionsOnly `
+            -ExportForEpac `
+            -ErrorAction Stop
+
+        $epacExport = Get-Content -Raw -Path (Join-Path $TestDrive 'test/epac-exemptions.json') | ConvertFrom-Json
+        $metadata = $epacExport.exemptions[0].metadata
+        $metadata.custom.Count | Should -Be 3
+        $metadata.custom[0] | Should -BeExactly 'first'
+        ($null -eq $metadata.custom[1]) | Should -BeTrue
+        $metadata.custom[2] | Should -BeExactly 'last'
+        $metadata.PSObject.Properties.Name | Should -Not -Contain 'customNull'
+    }
 }
