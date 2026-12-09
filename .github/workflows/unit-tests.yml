@@ -32,6 +32,8 @@ jobs:
       # Tests/CloudAdoptionFramework runs in alz-sync-tests.yml
       - name: Run unit tests
         run: |
+          # The pwsh shell sets 'Stop', but the tests expect the default, where Write-Error doesn't throw
+          $ErrorActionPreference = 'Continue'
           Import-Module Pester -MinimumVersion 5.7.1 -Force
           $configuration = New-PesterConfiguration
           $configuration.Run.Path = @('.\Tests\Helpers', '.\Tests\Deploy', '.\Tests\Operations') | Where-Object { Test-Path $_ }
