@@ -248,8 +248,10 @@ function Out-DocumentationForPolicyAssignments {
             $null = $allLines.Add("- $scope")
         }
 
-        # Assignments with the same display name in a category get the scope name in their heading, then the assignment name if still not unique
+        # Repeated display names get the scope name, then the assignment name, and finally the full ID if headings still collide.
         $headingCounts = @{}
+        $assignmentHeadings = @{}
+        $constructedHeadingCounts = @{}
         foreach ($item in $itemList) {
             if ($assignmentsDetails.ContainsKey($item.assignmentId)) {
                 $assignment = $assignmentsDetails.($item.assignmentId).assignment
@@ -275,6 +277,19 @@ function Out-DocumentationForPolicyAssignments {
                     else {
                         $heading += " ($scopeName)"
                     }
+                }
+                $assignmentHeadings[$assignmentId] = $heading
+                $constructedHeadingCounts[$heading] = 1 + [int]$constructedHeadingCounts[$heading]
+            }
+        }
+
+        foreach ($item in $itemList) {
+            $assignmentId = $item.assignmentId
+            if ($assignmentsDetails.ContainsKey($assignmentId)) {
+                $assignmentsDetail = $assignmentsDetails.$assignmentId
+                $heading = $assignmentHeadings[$assignmentId]
+                if ($constructedHeadingCounts[$heading] -gt 1) {
+                    $heading += " ($assignmentId)"
                 }
                 # Azure treats a missing enforcementMode as Default
                 $enforcementMode = $assignmentsDetail.assignment.properties.enforcementMode

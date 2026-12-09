@@ -130,4 +130,33 @@ Describe 'Out-DocumentationForPolicyAssignments assignment headings' {
 
         $headings | Should -Be @('## Assignment: `Require tags` (Prod, tags-rg)', '## Assignment: `Require tags` (Prod, tags-resource)')
     }
+
+    It 'adds full assignment IDs when the scope and assignment names repeat across subscriptions' {
+        $headings = Get-AssignmentHeadings -Assignments @(
+            New-Assignment -Name 'tags' -DisplayName 'Require tags' -Scope $script:prod -ScopeDisplayName 'Prod'
+            New-Assignment -Name 'tags' -DisplayName 'Require tags' -Scope $script:dev -ScopeDisplayName 'Prod'
+        )
+
+        $prodId = "$script:prod/providers/Microsoft.Authorization/policyAssignments/tags"
+        $devId = "$script:dev/providers/Microsoft.Authorization/policyAssignments/tags"
+        $headings | Should -Be @("## Assignment: ``Require tags`` (Prod, tags) ($prodId)", "## Assignment: ``Require tags`` (Prod, tags) ($devId)")
+        @($headings | Select-Object -Unique).Count | Should -Be 2
+    }
+
+    It 'detects collisions between constructed headings with different scope and name combinations' {
+        $headings = Get-AssignmentHeadings -Assignments @(
+            New-Assignment -Name 'tags-rg' -DisplayName 'Require tags' -Scope $script:prod -ScopeDisplayName 'Prod'
+            New-Assignment -Name 'tags-resource' -DisplayName 'Require tags' -Scope $script:prod -ScopeDisplayName 'Prod'
+            New-Assignment -Name 'tags' -DisplayName 'Require tags' -Scope $script:dev -ScopeDisplayName 'Prod, tags-rg'
+        )
+
+        $prodId = "$script:prod/providers/Microsoft.Authorization/policyAssignments/tags-rg"
+        $devId = "$script:dev/providers/Microsoft.Authorization/policyAssignments/tags"
+        $headings | Should -Be @(
+            "## Assignment: ``Require tags`` (Prod, tags-rg) ($prodId)"
+            '## Assignment: `Require tags` (Prod, tags-resource)'
+            "## Assignment: ``Require tags`` (Prod, tags-rg) ($devId)"
+        )
+        @($headings | Select-Object -Unique).Count | Should -Be 3
+    }
 }
