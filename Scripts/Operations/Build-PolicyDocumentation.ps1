@@ -826,8 +826,10 @@ foreach ($file in $files) {
                     $itemList = $itemList | Where-Object { $_.assignmentId -notin $keysToRemove }
                 }
 
-                If ($assignmentsDetails.Count -eq 0) {
-                    Write-Error "No EPAC owned assignments found for pacEnvironment '$($environmentCategoryEntry.pacEnvironment)' in environment category '$($environmentCategoryEntry.environmentCategory)'. Skipping documentation generation."
+                # $assignmentsDetails is shared by all categories of the pacEnvironment; $itemList holds this category's assignments
+                If (@($itemList).Count -eq 0) {
+                    Write-ModernStatus -Message "No assignments left to document for pacEnvironment '$($environmentCategoryEntry.pacEnvironment)' in environment category '$($environmentCategoryEntry.environmentCategory)'. Skipping this category." -Status "warning" -Indent 4
+                    continue
                 }
 
                 # Flatten Policy lists in Assignments and reconcile the most restrictive effect for each Policy
@@ -881,6 +883,13 @@ foreach ($file in $files) {
                 $documentationType = $documentationSpecification.type
                 if ($null -ne $documentationType) {
                     Write-ModernStatus -Message "Field documentationType ($documentationType) is deprecated" -Status "warning" -Indent 6
+                }
+
+                # Leave out the categories skipped above for having no assignments to document
+                $documentationSpecification.environmentCategories = @($documentationSpecification.environmentCategories | Where-Object { $assignmentsByEnvironment.ContainsKey($_) })
+                if ($documentationSpecification.environmentCategories.Count -eq 0) {
+                    Write-ModernStatus -Message "No environment categories with assignments to document for '$($documentationSpecification.fileNameStem)'. Skipping this documentation." -Status "warning" -Indent 4
+                    continue
                 }
                 Out-DocumentationForPolicyAssignments `
                     -OutputPath $outputPath `
