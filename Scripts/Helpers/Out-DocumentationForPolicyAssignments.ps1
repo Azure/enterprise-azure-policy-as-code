@@ -252,11 +252,17 @@ function Out-DocumentationForPolicyAssignments {
             $assignmentId = $item.assignmentId
             if ($assignmentsDetails.ContainsKey($assignmentId)) {
                 $assignmentsDetail = $assignmentsDetails.$assignmentId
+                # Azure treats a missing enforcementMode as Default
+                $enforcementMode = $assignmentsDetail.assignment.properties.enforcementMode
+                if ([string]::IsNullOrEmpty($enforcementMode)) {
+                    $enforcementMode = "Default"
+                }
                 if ($assignmentsDetail.policySetId) {
                     $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
+                    $null = $allLines.Add("| Enforcement mode | $($enforcementMode) |")
                     $null = $allLines.Add("| Policy Set | ``$($assignmentsDetail.displayName)`` |")
                     $null = $allLines.Add("| Policy Set Id | $($assignmentsDetail.policySetId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
@@ -268,6 +274,7 @@ function Out-DocumentationForPolicyAssignments {
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
+                    $null = $allLines.Add("| Enforcement mode | $($enforcementMode) |")
                     $null = $allLines.Add("| Policy | ``$($assignmentsDetail.displayName)`` |")
                     $null = $allLines.Add("| Policy Definition Id | $($assignmentsDetail.policyDefinitionId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
