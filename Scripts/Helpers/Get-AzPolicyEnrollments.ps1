@@ -6,7 +6,7 @@ function Get-AzPolicyEnrollments {
         $ScopeTable
     )
 
-    $query = "policyresources | where type =~ 'microsoft.authorization/policyenrollments'"
+    $query = "policyresources | where type =~ 'microsoft.authorization/policyenrollments' | order by id asc"
     $policyResources = Search-AzGraphAllItems -Query $query -ProgressItemName "Policy Enrollments"
     $policyResourcesTable = $DeployedPolicyResources.policyenrollments
     $counters = $policyResourcesTable.counters

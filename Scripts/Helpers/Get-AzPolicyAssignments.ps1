@@ -14,7 +14,7 @@ function Get-AzPolicyAssignments {
     $rootScopeDetails = $ScopeTable.root
     $excludedScopesTable = $rootScopeDetails.excludedScopesTable
 
-    $query = "PolicyResources | where type == 'microsoft.authorization/policyassignments'"
+    $query = "PolicyResources | where type == 'microsoft.authorization/policyassignments' | order by id asc"
     $ProgressItemName = "Policy Assignments"
     $policyResources = Search-AzGraphAllItems -Query $query -ProgressItemName $ProgressItemName
 
@@ -139,13 +139,13 @@ function Get-AzPolicyAssignments {
         }
         else {
             $roleAssignmentsLocal = Search-AzGraphAllItems `
-                -Query "authorizationresources | where type == `"microsoft.authorization/roleassignments`" and properties.principalId in ( $principalIds )" `
+                -Query "authorizationresources | where type == `"microsoft.authorization/roleassignments`" and properties.principalId in ( $principalIds ) | order by id asc" `
                 -ProgressItemName "Role Assignments" `
                 -ProgressIncrement 1000
             $null = $roleAssignments.AddRange($roleAssignmentsLocal)
 
             $roleDefinitionsLocal = Search-AzGraphAllItems `
-                -Query 'authorizationresources | where type == "microsoft.authorization/roledefinitions"' `
+                -Query 'authorizationresources | where type == "microsoft.authorization/roledefinitions" | order by id asc' `
                 -ProgressItemName "Role Definitions" `
                 -ProgressIncrement 1000
             $null = $roleDefinitions.AddRange($roleDefinitionsLocal)
