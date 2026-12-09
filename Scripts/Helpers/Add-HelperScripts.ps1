@@ -33,6 +33,7 @@ $scriptRoot = Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/Confirm-PacOwner.ps1"
 . "$PSScriptRoot/Confirm-DeleteForStrategy.ps1"
 . "$PSScriptRoot/Confirm-ObjectValueEqualityDeep.ps1"
+. "$PSScriptRoot/Confirm-PolicyRuleMatches.ps1"
 . "$PSScriptRoot/Confirm-ParametersDefinitionMatch.ps1"
 . "$PSScriptRoot/Confirm-ParametersUsageMatches.ps1"
 . "$PSScriptRoot/Confirm-PolicyDefinitionUsedExists.ps1"
