@@ -42,6 +42,9 @@ function Set-AzPolicyAssignmentRestMethod {
     if ($AssignmentObj.identityRequired) {
         $assignment.location = $AssignmentObj.managedIdentityLocation | Select-Object -First 1
     }
+    elseif (-not [string]::IsNullOrEmpty($AssignmentObj.existingLocation)) {
+        $assignment.location = $AssignmentObj.existingLocation
+    }
     if ($parameters.psbase.Count -gt 0) {
         $assignment.properties.parameters = $parameters
     }
