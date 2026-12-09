@@ -58,8 +58,8 @@ function Out-DocumentationForPolicySets {
             $shortName = $item.shortName
             $policySetId = $item.policySetId
             $policySetDetail = $PolicySetDetails.$policySetId
-            $policySetDisplayName = $policySetDetail.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " "
-            $policySetDescription = $policySetDetail.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " "
+            $policySetDisplayName = ConvertTo-MarkdownCellText $policySetDetail.displayName
+            $policySetDescription = ConvertTo-MarkdownCellText $policySetDetail.description
             $null = $allLines.Add("$leadingHeadingHashtag## $($shortName)`n")
             $null = $allLines.Add("- Display name: $($policySetDisplayName)`n")
             $null = $allLines.Add("- Type: $($policySetDetail.policyType)")
@@ -141,8 +141,8 @@ function Out-DocumentationForPolicySets {
                         $complianceText = "| "
                     }
                 }
-                $policyDisplayName = $_.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
-                $policyDescription = $_.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
+                $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                $policyDescription = ConvertTo-MarkdownCellText $_.description
                 $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) $complianceText|$addedEffectColumns")
             }
             else {
@@ -208,8 +208,8 @@ function Out-DocumentationForPolicySets {
                             $complianceText = $groupNamesList -join $inTableBreak
                         }
                     }
-                    $policyDisplayName = $_.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
-                    $policyDescription = $_.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
+                    $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                    $policyDescription = ConvertTo-MarkdownCellText $_.description
                     if ($DocumentationSpecification.markdownIncludeComplianceGroupNames) {
                         $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) | $complianceText | $effectsText |")
                     }
@@ -303,8 +303,8 @@ function Out-DocumentationForPolicySets {
                         }
                     }
                     if ($hasParameters) {
-                        $policyDisplayName = $_.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
-                        $policyDescription = $_.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
+                        $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                        $policyDescription = ConvertTo-MarkdownCellText $_.description
                         $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) |$addedParametersColumns")
                     }
                 }
