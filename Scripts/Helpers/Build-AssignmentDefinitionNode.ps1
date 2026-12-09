@@ -483,11 +483,13 @@ function Build-AssignmentDefinitionNode {
                     $thisScopeGlobalNotScopeTable = $thisScopeDetails.notScopesTable
                     foreach ($notScope in $definition.notScopesList) {
                         $individualResource = $false
+                        $notScopeWasAdded = $false
                         if ($notScope -match "subscriptionsPattern") {
                             $thisScopeChildren.Keys | Foreach-Object {
                                 if ($thisScopeChildren.$_.type -eq "/subscriptions") {
                                     if ($thisScopeChildren.$_.displayName -like $notScope.split("/")[-1]) {
                                         $null = $thisNotScopeList.Add($thisScopeChildren.$_.id)
+                                        $notScopeWasAdded = $true
                                     }
                                 }
                             }
@@ -501,13 +503,23 @@ function Build-AssignmentDefinitionNode {
                         if (-not $thisScopeGlobalNotScopeTable.ContainsKey($notScopeTrimmed) -or ($notScope -match "subscriptionsPattern")) {
                             if ($thisScopeChildren.ContainsKey($notScopeTrimmed)) {
                                 $null = $thisNotScopeList.Add($notScope)
+                                $notScopeWasAdded = $true
                             }
                             elseif (!$individualResource -and $notScope.Contains("*")) {
                                 foreach ($scopeChildId in $thisScopeChildren.Keys) {
                                     if ($scopeChildId -like $notScope) {
                                         $null = $thisNotScopeList.Add($scopeChildId)
+                                        $notScopeWasAdded = $true
                                     }
                                 }
+                            }
+                        }
+                        if (-not $notScopeWasAdded -and -not $thisScopeGlobalNotScopeTable.ContainsKey($notScopeTrimmed) -and -not $notScope.Contains("*") -and $notScope -notmatch "subscriptionsPattern") {
+                            if ($PacEnvironment.keepDeclaredNotScopes) {
+                                $null = $thisNotScopeList.Add($notScope)
+                            }
+                            else {
+                                Write-Warning "Assignment '$($definition.assignment.name)' at scope '$scope': declared notScope '$notScope' was not found in the discovered scope tree and will be omitted. Set pacEnvironments.$($PacEnvironment.pacSelector).keepDeclaredNotScopes to true to preserve it exactly as declared."
                             }
                         }
                     }
