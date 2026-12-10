@@ -21,7 +21,7 @@ function Get-HydrationEpacRepo {
         # git clone $url $repoTempPath
         # Write-Host "This will create a popup terminal window"
         try{
-            Start-Process git -ArgumentList "clone $url $repoTempPath" -Wait -ErrorAction Stop
+            git clone $url $repoTempPath
         }
         catch{
             Write-Message "Git does not appear to be installed or is not available in the system PATH. Checking to see if this is running from the root of the EPAC repo." -ForegroundColor Red
@@ -34,6 +34,13 @@ function Get-HydrationEpacRepo {
                 Write-Error "Git is not installed or not available in the system PATH, and the EPAC repo does not appear to be present at $RepoRoot. Manually download and extract the repo at https://github.com/Azure/enterprise-azure-policy-as-code. Cannot continue."
                 return
             }
+        }
+        if ($LASTEXITCODE -ne 0) {
+            if (!(Test-Path $starterKitSourcePath)) {
+                Write-Error "git clone to '$repoTempPath' failed with exit code $LASTEXITCODE. See the git output above for details."
+                return
+            }
+            Write-Warning "git clone failed with exit code $LASTEXITCODE. Continuing with the existing copy in '$repoTempPath'."
         }
         $null = Copy-Item $starterKitSourcePath $RepoRoot -Recurse -Force -ErrorAction SilentlyContinue
     }

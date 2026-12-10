@@ -144,9 +144,39 @@ AfterAll {
 }
 
 Describe 'Sync-ALZPolicyFromLibrary' {
-    It 'uses the current ALZ library release by default' {
-        foreach ($scriptPath in @($script:SyncScriptPath, $script:DefaultStructureScriptPath)) {
-            (Get-Content -Path $scriptPath -Raw) | Should -Match '\$Tag = "platform/alz/2026\.10\.0"'
+    It 'clones <Type> at <ExpectedTag> when Tag is "<InputTag>"' -TestCases @(
+        @{ Type = 'ALZ'; InputTag = ''; ExpectedTag = 'platform/alz/2026.11.0' }
+        @{ Type = 'SLZ'; InputTag = ''; ExpectedTag = 'platform/slz/2026.11.0' }
+        @{ Type = 'AMBA'; InputTag = ''; ExpectedTag = 'platform/amba/2026.10.0' }
+        @{ Type = 'ALZ'; InputTag = 'platform/alz/2026.10.0'; ExpectedTag = 'platform/alz/2026.10.0' }
+        @{ Type = 'SLZ'; InputTag = 'platform/slz/2026.10.0'; ExpectedTag = 'platform/slz/2026.10.0' }
+        @{ Type = 'AMBA'; InputTag = 'platform/amba/2026.06.2'; ExpectedTag = 'platform/amba/2026.06.2' }
+    ) {
+        param($Type, $InputTag, $ExpectedTag)
+
+        function git {
+            param([Parameter(ValueFromRemainingArguments = $true)][string[]] $Arguments)
+
+            $requestedTag = $Arguments[([array]::IndexOf($Arguments, '--branch') + 1)]
+            throw "Library clone intercepted at $requestedTag"
+        }
+        function Invoke-RestMethod {
+            [pscustomobject]@{ ref = @("refs/tags/$InputTag") }
+        }
+
+        Push-Location $TestDrive
+        try {
+            foreach ($scriptPath in @($script:SyncScriptPath, $script:DefaultStructureScriptPath)) {
+                {
+                    & $scriptPath -DefinitionsRootFolder $script:DefinitionsRoot `
+                        -Type $Type -PacEnvironmentSelector 'epac-dev' -Tag $InputTag
+                } | Should -Throw "*Library clone intercepted at $ExpectedTag"
+            }
+        }
+        finally {
+            Pop-Location
+            Remove-Item function:git
+            Remove-Item function:Invoke-RestMethod
         }
     }
 

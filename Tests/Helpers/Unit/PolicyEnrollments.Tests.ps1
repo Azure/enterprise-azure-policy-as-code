@@ -191,7 +191,7 @@ Describe 'Get-AzPolicyEnrollments' {
 
         Get-AzPolicyEnrollments -DeployedPolicyResources $resources -PacEnvironment $environment -ScopeTable $scopeTable
 
-        $script:lastGraphQuery | Should -Be "policyresources | where type =~ 'microsoft.authorization/policyenrollments'"
+        $script:lastGraphQuery | Should -Be "policyresources | where type =~ 'microsoft.authorization/policyenrollments' | order by id asc"
     }
 }
 

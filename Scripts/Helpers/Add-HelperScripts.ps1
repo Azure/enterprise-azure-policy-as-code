@@ -33,6 +33,7 @@ $scriptRoot = Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/Confirm-PacOwner.ps1"
 . "$PSScriptRoot/Confirm-DeleteForStrategy.ps1"
 . "$PSScriptRoot/Confirm-ObjectValueEqualityDeep.ps1"
+. "$PSScriptRoot/Confirm-PolicyRuleMatches.ps1"
 . "$PSScriptRoot/Confirm-ParametersDefinitionMatch.ps1"
 . "$PSScriptRoot/Confirm-ParametersUsageMatches.ps1"
 . "$PSScriptRoot/Confirm-PolicyDefinitionUsedExists.ps1"
@@ -55,6 +56,7 @@ $scriptRoot = Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/Convert-PolicyToDetails.ps1"
 . "$PSScriptRoot/ConvertTo-ArrayList.ps1"
 . "$PSScriptRoot/ConvertTo-HashTable.ps1"
+. "$PSScriptRoot/ConvertTo-MarkdownCellText.ps1"
 . "$PSScriptRoot/ConvertTo-SortedJson.ps1"
 
 . "$PSScriptRoot/Export-AssignmentNode.ps1"

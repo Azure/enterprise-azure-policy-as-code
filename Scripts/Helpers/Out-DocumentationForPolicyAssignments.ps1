@@ -36,6 +36,9 @@ function Out-DocumentationForPolicyAssignments {
         Write-Error "No environmentCategories '$environmentCategories' specified." -ErrorAction Stop
     }
 
+    $null = New-Item -Path $OutputPathServices -ItemType Directory -Force -ErrorAction Stop
+    Get-ChildItem -LiteralPath $OutputPathServices -File -ErrorAction Stop | Remove-Item -ErrorAction Stop
+
     #region Combine per environment flat lists into a single flat list ($flatPolicyListAcrossEnvironments)
 
     $flatPolicyListAcrossEnvironments = @{}
@@ -249,27 +252,34 @@ function Out-DocumentationForPolicyAssignments {
             $assignmentId = $item.assignmentId
             if ($assignmentsDetails.ContainsKey($assignmentId)) {
                 $assignmentsDetail = $assignmentsDetails.$assignmentId
+                # Azure treats a missing enforcementMode as Default
+                $enforcementMode = $assignmentsDetail.assignment.properties.enforcementMode
+                if ([string]::IsNullOrEmpty($enforcementMode)) {
+                    $enforcementMode = "Default"
+                }
                 if ($assignmentsDetail.policySetId) {
                     $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
+                    $null = $allLines.Add("| Enforcement mode | $($enforcementMode) |")
                     $null = $allLines.Add("| Policy Set | ``$($assignmentsDetail.displayName)`` |")
                     $null = $allLines.Add("| Policy Set Id | $($assignmentsDetail.policySetId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
                     $null = $allLines.Add("| Category | ``$($assignmentsDetail.category)`` |")
-                    $null = $allLines.Add("| Description | $($assignmentsDetail.description) |")  
+                    $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
                 if (!$assignmentsDetail.policySetId -and $assignmentsDetail.policyDefinitionId) {
                     $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
+                    $null = $allLines.Add("| Enforcement mode | $($enforcementMode) |")
                     $null = $allLines.Add("| Policy | ``$($assignmentsDetail.displayName)`` |")
                     $null = $allLines.Add("| Policy Definition Id | $($assignmentsDetail.policyDefinitionId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
                     $null = $allLines.Add("| Category | ``$($assignmentsDetail.category)`` |")
-                    $null = $allLines.Add("| Description | $($assignmentsDetail.description) |")  
+                    $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
             }
         }
@@ -342,9 +352,8 @@ function Out-DocumentationForPolicyAssignments {
                     $groupNamesText = "| "
                 }
             }
-            # Escape |, which would end the table cell
-            $policyDisplayName = $_.displayName -replace '\|', '\|'
-            $policyDescription = $_.description -replace '\|', '\|'
+            $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+            $policyDescription = ConvertTo-MarkdownCellText $_.description
             # Add to Main Markdown
             $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) $($groupNamesText)|$($addedEffectColumns)")
             # Add to sub-page markdown
@@ -383,7 +392,7 @@ function Out-DocumentationForPolicyAssignments {
                         $text = ""
                         $parameters = $environmentCategoryValues.parameters
                         $notFirst = $false
-                        foreach ($parameterName in $parameters.Keys) {
+                        foreach ($parameterName in ($parameters.Keys | Sort-Object)) {
                             $parameter = $parameters.$parameterName
                             if (-not $parameter.isEffect) {
                                 $hasParameters = $true
@@ -454,9 +463,8 @@ function Out-DocumentationForPolicyAssignments {
                     }
                 }
                 if ($hasParameters) {
-                    # Escape |, which would end the table cell
-                    $policyDisplayName = $_.displayName -replace '\|', '\|'
-                    $policyDescription = $_.description -replace '\|', '\|'
+                    $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                    $policyDescription = ConvertTo-MarkdownCellText $_.description
                     # Add to main markdown
                     $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) |$($addedParametersColumns)")
                     # Add to sub-page markdown
@@ -654,7 +662,7 @@ function Out-DocumentationForPolicyAssignments {
             $null = $sb.Append("`n    // -----------------------------------------------------------------------------------------------------------------------------")
 
             $outputParameters = [ordered]@{}
-            foreach ($parameterName in $_.parameters.Keys) {
+            foreach ($parameterName in ($_.parameters.Keys | Sort-Object)) {
                 $parameter = $_.parameters.$parameterName
 
                 $environmentValues = [ordered]@{}

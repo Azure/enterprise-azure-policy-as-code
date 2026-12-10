@@ -33,7 +33,14 @@ function Confirm-ParametersUsageMatches {
             $definedParameter = $definedParameters.$definedParameterName
         }
 
-        if ($existingParameter -is [System.Collections.Hashtable]) {
+        $existingHasValueEntry = $false
+        if ($existingParameter -is [System.Collections.IDictionary]) {
+            $existingHasValueEntry = $existingParameter.Contains("value")
+        }
+        elseif ($null -ne $existingParameter.PSObject.Properties["value"]) {
+            $existingHasValueEntry = $true
+        }
+        if ($CompareValueEntryForExistingParametersObj -and $existingHasValueEntry) {
             $existingParameterValue = $existingParameter.value
         }
         else {
@@ -41,10 +48,18 @@ function Confirm-ParametersUsageMatches {
         }
 
         $definedParameterValue = $definedParameter
-        if (($null -ne $definedParameterValue.value) -and ((-not($uniqueKeys -contains "maintenanceConfigurationResourceId")) -or (-not($uniqueKeys -contains "AzurePatchRingmaintenanceConfigurationResourceId")))) {
-            if ($definedParameterValue -isnot [array]) {
-                $definedParameterValue = $definedParameter.value
-            }
+        $definedHasValueEntry = $false
+        if ($definedParameterValue -is [System.Collections.IDictionary]) {
+            $definedHasValueEntry = $definedParameterValue.Contains("value")
+        }
+        elseif ($null -ne $definedParameterValue.PSObject.Properties["value"]) {
+            $definedHasValueEntry = $true
+        }
+        $compareDefinedValueEntry = $CompareValueEntryForDefinedParametersObj `
+            -and $definedHasValueEntry `
+            -and ((-not($uniqueKeys -contains "maintenanceConfigurationResourceId")) -or (-not($uniqueKeys -contains "AzurePatchRingmaintenanceConfigurationResourceId")))
+        if ($compareDefinedValueEntry) {
+            $definedParameterValue = $definedParameter.value
         }
         
         if (!(Confirm-ObjectValueEqualityDeep $existingParameterValue $definedParameterValue)) {
