@@ -180,11 +180,15 @@ function Get-AzPolicyAssignments {
         $roleDefinitionsHt = $DeployedPolicyResources.roleDefinitions
         foreach ($roleDefinition in $roleDefinitions) {
             $roleDefinitionId = $roleDefinition.id
-            $roleDefinitionId = $roleDefinition.id
             $roleDefinitionName = $roleDefinition.name
             $roleDefinitionRoleName = $roleDefinition.properties.roleName
-            $null = $roleDefinitionsHt.Add($roleDefinitionId, $roleDefinitionRoleName)
-            $null = $roleDefinitionsHt.Add($roleDefinitionName, $roleDefinitionRoleName)
+            if (!$roleDefinitionsHt.ContainsKey($roleDefinitionId)) {
+                $null = $roleDefinitionsHt.Add($roleDefinitionId, $roleDefinitionRoleName)
+            }
+            # Azure can return multiple resource IDs for the same role GUID.
+            if (!$roleDefinitionsHt.ContainsKey($roleDefinitionName)) {
+                $null = $roleDefinitionsHt.Add($roleDefinitionName, $roleDefinitionRoleName)
+            }
         }
             
         # loop through the collected role assignments to collate by principalId
