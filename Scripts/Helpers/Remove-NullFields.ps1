@@ -18,6 +18,9 @@ function Remove-NullFields {
                 }
             }
             foreach ($value in $InputObject.Values) {
+                if ($null -eq $value) {
+                    continue
+                }
                 $type = $value.GetType()
                 $typeName = $type.Name
                 if ($typeName -in @( "Object[]", "ArrayList", "Hashtable", "OrderedDictionary", "OrderedHashtable" ) -or $value -is [PSCustomObject]) {
@@ -27,6 +30,9 @@ function Remove-NullFields {
         }
         elseif ($typeName -in @( "Object[]", "ArrayList" )) {
             foreach ($value in $InputObject) {
+                if ($null -eq $value) {
+                    continue
+                }
                 $type = $value.GetType()
                 $typeName = $type.Name
                 if ($typeName -in @( "Object[]", "ArrayList", "Hashtable", "OrderedDictionary", "OrderedHashtable") -or $value -is [PSCustomObject]) {
@@ -49,6 +55,9 @@ function Remove-NullFields {
             }
             foreach ($property in $properties) {
                 $value = $property.Value
+                if ($null -eq $value) {
+                    continue
+                }
                 $type = $value.GetType()
                 $typeName = $type.Name
 

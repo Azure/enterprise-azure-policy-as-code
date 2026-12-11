@@ -10,6 +10,7 @@ Describe 'Add-HelperScripts' {
     It 'loads <functionName>' -ForEach @(
         @{ functionName = 'Get-ParameterNameFromValueString' }
         @{ functionName = 'Get-PolicyAssignmentsDetails' }
+        @{ functionName = 'Set-DefaultDeployedByMetadata' }
     ) {
         $helperModule.ExportedFunctions.ContainsKey($functionName) | Should -BeTrue
     }

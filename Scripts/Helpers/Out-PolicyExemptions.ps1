@@ -164,6 +164,7 @@ function Out-PolicyExemptions {
                         deployedBy   = $meta['deployedBy']
                         epacMetadata = $meta['epacMetadata']
                     }
+                    Remove-NullFields $orderedMeta
                     $array.Metadata = $orderedMeta
                 }
                 # Logic to order resourceSelectors
@@ -216,6 +217,7 @@ function Out-PolicyExemptions {
                         deployedBy   = $meta.deployedBy
                         epacMetadata = $meta.epacMetadata
                     }
+                    Remove-NullFields $orderedMeta
                     $orderedMetadata = (ConvertTo-Json $orderedMeta -Depth 100 -Compress).ToString()
                     $array.Metadata = $orderedMetadata
                 }
@@ -286,6 +288,7 @@ function Out-PolicyExemptions {
                         deployedBy   = $meta['deployedBy']
                         epacMetadata = $meta['epacMetadata']
                     }
+                    Remove-NullFields $orderedMeta
                     $array.Metadata = $orderedMeta
                 }
                 # Logic to order resourceSelectors
@@ -340,6 +343,7 @@ function Out-PolicyExemptions {
                         deployedBy   = $meta.deployedBy
                         epacMetadata = $meta.epacMetadata
                     }
+                    Remove-NullFields $orderedMeta
                     $orderedMetadata = (ConvertTo-Json $orderedMeta -Depth 100 -Compress).ToString()
                     $array.Metadata = $orderedMetadata
                 }
@@ -465,6 +469,7 @@ function Out-PolicyExemptions {
                         $cleanMetadataHash.Remove($strip)
                     }
                 }
+                Remove-NullFields $cleanMetadataHash
                 if ($cleanMetadataHash.Count -gt 0) {
                     $epacObj["metadata"] = $cleanMetadataHash
                 }
