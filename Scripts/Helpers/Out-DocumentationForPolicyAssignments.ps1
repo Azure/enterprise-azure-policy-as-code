@@ -248,17 +248,56 @@ function Out-DocumentationForPolicyAssignments {
             $null = $allLines.Add("- $scope")
         }
 
+        # Repeated display names get the scope name, then the assignment name, and finally the full ID if headings still collide.
+        $headingCounts = @{}
+        $assignmentHeadings = @{}
+        $constructedHeadingCounts = @{}
+        foreach ($item in $itemList) {
+            if ($assignmentsDetails.ContainsKey($item.assignmentId)) {
+                $assignment = $assignmentsDetails.($item.assignmentId).assignment
+                $displayName = $assignment.properties.displayName
+                $scopeName = if ($assignment.scopeDisplayName) { $assignment.scopeDisplayName } else { $assignment.scope }
+                $headingCounts["$displayName"] = 1 + [int]$headingCounts["$displayName"]
+                $headingCounts["$displayName`n$scopeName"] = 1 + [int]$headingCounts["$displayName`n$scopeName"]
+            }
+        }
+
         foreach ($item in $itemList) {
             $assignmentId = $item.assignmentId
             if ($assignmentsDetails.ContainsKey($assignmentId)) {
                 $assignmentsDetail = $assignmentsDetails.$assignmentId
+                $assignment = $assignmentsDetail.assignment
+                $displayName = $assignment.properties.displayName
+                $heading = "``$displayName``"
+                if ($headingCounts["$displayName"] -gt 1) {
+                    $scopeName = if ($assignment.scopeDisplayName) { $assignment.scopeDisplayName } else { $assignment.scope }
+                    if ($headingCounts["$displayName`n$scopeName"] -gt 1) {
+                        $heading += " ($scopeName, $($assignment.name))"
+                    }
+                    else {
+                        $heading += " ($scopeName)"
+                    }
+                }
+                $assignmentHeadings[$assignmentId] = $heading
+                $constructedHeadingCounts[$heading] = 1 + [int]$constructedHeadingCounts[$heading]
+            }
+        }
+
+        foreach ($item in $itemList) {
+            $assignmentId = $item.assignmentId
+            if ($assignmentsDetails.ContainsKey($assignmentId)) {
+                $assignmentsDetail = $assignmentsDetails.$assignmentId
+                $heading = $assignmentHeadings[$assignmentId]
+                if ($constructedHeadingCounts[$heading] -gt 1) {
+                    $heading += " ($assignmentId)"
+                }
                 # Azure treats a missing enforcementMode as Default
                 $enforcementMode = $assignmentsDetail.assignment.properties.enforcementMode
                 if ([string]::IsNullOrEmpty($enforcementMode)) {
                     $enforcementMode = "Default"
                 }
                 if ($assignmentsDetail.policySetId) {
-                    $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
+                    $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: $heading`n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
@@ -270,7 +309,7 @@ function Out-DocumentationForPolicyAssignments {
                     $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
                 if (!$assignmentsDetail.policySetId -and $assignmentsDetail.policyDefinitionId) {
-                    $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
+                    $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: $heading`n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
