@@ -379,6 +379,14 @@ function Build-AssignmentPlan {
                     if ($Assignments.update.ContainsKey($id) -or $Assignments.replace.ContainsKey($id)) {
                         Write-Error "Duplicate Policy Assignment ID '$id' found in the JSON files." -ErrorAction Stop
                     }
+                    if ($null -ne $identityStatus.existingLocation) {
+                        if ($assignment -is [System.Collections.IDictionary]) {
+                            $assignment['existingLocation'] = $identityStatus.existingLocation
+                        }
+                        else {
+                            $assignment | Add-Member -MemberType NoteProperty -Name existingLocation -Value $identityStatus.existingLocation -Force
+                        }
+                    }
                     $null = $updateCollection.Add($id, $assignment)
                     Write-AssignmentDetails `
                         -DisplayName $displayName `

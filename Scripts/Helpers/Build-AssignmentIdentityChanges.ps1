@@ -243,15 +243,6 @@ function Build-AssignmentIdentityChanges {
             }
         }
     }
-    elseif ($existingLocation -ne $definedLocation) {
-        # location change
-        if ($null -eq $definedLocation) {
-            $definedLocation = "."
-        }
-        $changedIdentityStrings += "identityLocation $existingLocation->$definedLocation"
-        $replaced = $true
-    }
-
     $numberOfChanges = 0
     if ($addedList.Count -gt 0) {
         $numberOfChanges += $addedList.Count
@@ -267,6 +258,7 @@ function Build-AssignmentIdentityChanges {
     }
     return @{
         replaced               = $replaced
+        existingLocation       = if (-not $replaced -and -not $hasExistingIdentity -and -not $identityRequired) { $Existing.location } else { $null }
         requiresRoleChanges    = $numberOfChanges -gt 0
         numberOfChanges        = $numberOfChanges
         changedIdentityStrings = $changedIdentityStrings
