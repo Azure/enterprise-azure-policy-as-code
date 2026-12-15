@@ -12,7 +12,8 @@ function Build-ExemptionsPlan {
         $DeployedExemptions,
         $Exemptions,
         [switch]$SkipNotScopedExemptions,
-        [bool] $FailOnExemptionError = $false,
+        [bool] $FailOnMissingAssignment = $false,
+        [bool] $FailOnMissingScope = $false,
         [switch] $DetailedOutput
     )
 
@@ -332,14 +333,14 @@ function Build-ExemptionsPlan {
                             if ($null -eq $calculatedPolicyAssignments -or $calculatedPolicyAssignments.Count -eq 0) {
                                 $calculatedPolicyAssignments = @()
                                 Write-ModernStatus -Message "Row $($entryNumber): No assignment found for policyAssignmentId '$policyAssignmentId', skipping row" -Status "warning" -Indent 4
-                                if ($FailOnExemptionError) {
+                                if ($FailOnMissingAssignment) {
                                     Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "No assignment found for policyAssignmentId '$policyAssignmentId'" -EntryNumber $entryNumber
                                 }
                             }
                         }
                         else {
                             Write-ModernStatus -Message "Row $($entryNumber): policyAssignmentId '$policyAssignmentId' not found in current root scope $($PacEnvironment.deploymentRootScope), skipping row" -Status "warning" -Indent 4
-                            if ($FailOnExemptionError) {
+                            if ($FailOnMissingAssignment) {
                                 Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "policyAssignmentId '$policyAssignmentId' not found in current root scope $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                             }
                         }
@@ -352,7 +353,7 @@ function Build-ExemptionsPlan {
                             -AllDefinitions $AllDefinitions.policydefinitions
                         if ($null -eq $policyDefinitionId) {
                             Write-ModernStatus -Message "Row $($entryNumber): policyDefinitionName '$policyDefinitionName' not found in current root scope $($PacEnvironment.deploymentRootScope), skipping row" -Status "warning" -Indent 4
-                            if ($FailOnExemptionError) {
+                            if ($FailOnMissingAssignment) {
                                 Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "policyDefinitionName '$policyDefinitionName' not found in current root scope $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                             }
                         }
@@ -374,7 +375,7 @@ function Build-ExemptionsPlan {
                         if ($null -eq $policyDefinitionId) {
                             $calculatedPolicyAssignments = @()
                             Write-ModernStatus -Message "Row $($entryNumber): policyDefinitionId '$($epacMetadataDefinitionSpecification.policyDefinitionId)' not found in current root scope $($PacEnvironment.deploymentRootScope), skipping row" -Indent 4
-                            if ($FailOnExemptionError) {
+                            if ($FailOnMissingAssignment) {
                                 Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "policyDefinitionId '$($epacMetadataDefinitionSpecification.policyDefinitionId)' not found in current root scope $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                             }
                         }
@@ -395,7 +396,7 @@ function Build-ExemptionsPlan {
                             -AllPolicySetDefinitions $AllDefinitions.policysetdefinitions
                         if ($null -eq $policySetDefinitionId) {
                             Write-ModernStatus -Message "Row $($entryNumber): policySetDefinitionName '$policySetDefinitionName' not found in current root scope $($PacEnvironment.deploymentRootScope), skipping row" -Status "warning" -Indent 4
-                            if ($FailOnExemptionError) {
+                            if ($FailOnMissingAssignment) {
                                 Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "policySetDefinitionName '$policySetDefinitionName' not found in current root scope $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                             }
                         }
@@ -416,7 +417,7 @@ function Build-ExemptionsPlan {
                             -AllPolicySetDefinitions $AllDefinitions.policysetdefinitions
                         if ($null -eq $policySetDefinitionId) {
                             Write-ModernStatus -Message "Row $($entryNumber): policySetDefinitionId '$($epacMetadataDefinitionSpecification.policySetDefinitionId)' not found in current root scope $($PacEnvironment.deploymentRootScope), skipping row" -Status "warning" -Indent 4
-                            if ($FailOnExemptionError) {
+                            if ($FailOnMissingAssignment) {
                                 Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "policySetDefinitionId '$($epacMetadataDefinitionSpecification.policySetDefinitionId)' not found in current root scope $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                             }
                         }
@@ -656,7 +657,7 @@ function Build-ExemptionsPlan {
                                         $resourceIdsBySubscriptionId.Add($subscriptionId, $resourceIds)
                                     }
                                     if ($resourceStatus -eq "individualResourceDoesNotExists") {
-                                        if ($FailOnExemptionError) {
+                                        if ($FailOnMissingScope) {
                                             Write-ModernStatus -Message "Row $($entryNumber): Resource '$currentScope' does not exist." -Status "error" -Indent 4
                                             $errorInfo.errorsInFile++
                                             $errorInfo.hasErrors = $true
@@ -685,7 +686,7 @@ function Build-ExemptionsPlan {
                             else {
                                 Write-ModernStatus -Message "Exemption entry $($entryNumber): Exemption scope $($currentScope) not found in current scope tree for root `n      $($PacEnvironment.deploymentRootScope), skipping entry." -Status "warning" -Indent 4
                                 $scopeIsValid = $false
-                                if ($FailOnExemptionError) {
+                                if ($FailOnMissingScope) {
                                     Add-ErrorMessage -ErrorInfo $errorInfo -ErrorString "Exemption scope $($currentScope) not found in current scope tree for root $($PacEnvironment.deploymentRootScope)" -EntryNumber $entryNumber
                                 }
                             }       
@@ -791,7 +792,7 @@ function Build-ExemptionsPlan {
                             $policyAssignmentId = $calculatedPolicyAssignment.id
                             $policyAssignmentName = $calculatedPolicyAssignment.name
                             $policyAssignmentReferenceIds = $calculatedPolicyAssignment.policyDefinitionReferenceIds
-                            $policyAssignmentPerPolicyReferenceIdTable = $calculatedPolicyAssignment.perPolicyReferenceIdTable
+                            $policyAssignmentPerPolicyReferenceIdTable = $calculatedPolicyAssignment.byPolicyDefinitionIdReferences
                             $policyAssignmentByPolicyReferenceIds = $calculatedPolicyAssignment.policyDefinitionReferenceIds
                             $allowReferenceIdsInRow = $calculatedPolicyAssignment.allowReferenceIdsInRow
                             $isPolicyAssignment = $calculatedPolicyAssignment.isPolicyAssignment
@@ -869,7 +870,7 @@ function Build-ExemptionsPlan {
                                                 }
                                                 else {
                                                     if ($policyAssignmentPerPolicyReferenceIdTable.ContainsKey($policyDefinitionId)) {
-                                                        $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$policyDefinitionId
+                                                        $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$policyDefinitionId.referenceIds
                                                         $null = $policyDefinitionReferenceIdsAugmented.AddRange($referenceIds)
                                                     }
                                                     else {
@@ -877,9 +878,9 @@ function Build-ExemptionsPlan {
                                                     }
                                                 }
                                             }
-                                            elseif ($referenceId -contains "/providers/Microsoft.Authorization/policyDefinitions/") {
+                                            elseif ($referenceId.Contains("/providers/Microsoft.Authorization/policyDefinitions/")) {
                                                 if ($policyAssignmentPerPolicyReferenceIdTable.ContainsKey($referenceId)) {
-                                                    $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$referenceId
+                                                    $referenceIds = $policyAssignmentPerPolicyReferenceIdTable.$referenceId.referenceIds
                                                     $null = $policyDefinitionReferenceIdsAugmented.AddRange($referenceIds)
                                                 }
                                                 else {
@@ -1089,7 +1090,7 @@ function Build-ExemptionsPlan {
                                                             Write-SimplePropertyDiff -PropertyName "Exemption Category" -OldValue $deployedManagedExemption.exemptionCategory -NewValue $exemptionCategory -Indent 8
                                                         }
                                                         "*expires*" {
-                                                            Write-SimplePropertyDiff -PropertyName "Expiration Date" -OldValue $deployedManagedExemption.expiresOn -NewValue $exemptionExpiresOn -Indent 8
+                                                            Write-SimplePropertyDiff -PropertyName "Expiration Date" -OldValue $deployedManagedExemption.expiresOn -NewValue $expiresOn -Indent 8
                                                         }
                                                         "*metadata*" {
                                                             # Filter Azure system-managed properties and EPAC-managed pacOwnerId from metadata display

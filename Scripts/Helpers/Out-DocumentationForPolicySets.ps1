@@ -58,8 +58,8 @@ function Out-DocumentationForPolicySets {
             $shortName = $item.shortName
             $policySetId = $item.policySetId
             $policySetDetail = $PolicySetDetails.$policySetId
-            $policySetDisplayName = $policySetDetail.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " "
-            $policySetDescription = $policySetDetail.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " "
+            $policySetDisplayName = ConvertTo-MarkdownCellText $policySetDetail.displayName
+            $policySetDescription = ConvertTo-MarkdownCellText $policySetDetail.description
             $null = $allLines.Add("$leadingHeadingHashtag## $($shortName)`n")
             $null = $allLines.Add("- Display name: $($policySetDisplayName)`n")
             $null = $allLines.Add("- Type: $($policySetDetail.policyType)")
@@ -141,8 +141,8 @@ function Out-DocumentationForPolicySets {
                         $complianceText = "| "
                     }
                 }
-                $policyDisplayName = $_.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
-                $policyDescription = $_.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
+                $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                $policyDescription = ConvertTo-MarkdownCellText $_.description
                 $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) $complianceText|$addedEffectColumns")
             }
             else {
@@ -208,8 +208,8 @@ function Out-DocumentationForPolicySets {
                             $complianceText = $groupNamesList -join $inTableBreak
                         }
                     }
-                    $policyDisplayName = $_.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
-                    $policyDescription = $_.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
+                    $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                    $policyDescription = ConvertTo-MarkdownCellText $_.description
                     if ($DocumentationSpecification.markdownIncludeComplianceGroupNames) {
                         $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) | $complianceText | $effectsText |")
                     }
@@ -303,8 +303,8 @@ function Out-DocumentationForPolicySets {
                         }
                     }
                     if ($hasParameters) {
-                        $policyDisplayName = $_.displayName -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
-                        $policyDescription = $_.description -replace "\n\r", " " -replace "\n", " " -replace "\r", " " -replace '\|', '\|'
+                        $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                        $policyDescription = ConvertTo-MarkdownCellText $_.description
                         $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) |$addedParametersColumns")
                     }
                 }
@@ -580,6 +580,10 @@ function Out-DocumentationForPolicySets {
             # Clone down wiki
             if ($adoConfigured) {
                 Write-ModernStatus -Message "Attempting push to Azure DevOps Wiki (Policy Sets)" -Status "info" -Indent 2
+                if (Test-Path -LiteralPath "$adoWiki.wiki") {
+                    Write-Error "Cannot clone the Azure DevOps Wiki: '$adoWiki.wiki' already exists." -ErrorAction Stop
+                }
+
                 if ($WikiSPN) {
                     Write-ModernStatus -Message "Using Service Principal for Wiki clone" -Status "info" -Indent 2
                     $adoResource = "499b84ac-1321-427f-aa17-267ca6975798"  # ADO resource/App ID - THIS IS AN AZURE SPECIFIC GUID REQUIRED FOR ADO
@@ -609,21 +613,28 @@ function Out-DocumentationForPolicySets {
                 if ($LASTEXITCODE -ne 0) {
                     Write-Error "Failed to clone the Azure DevOps Wiki repository (exit code $LASTEXITCODE)." -ErrorAction Stop
                 }
-                Set-Location -Path "$adoWiki.wiki"
-                $branch = git branch
-                $branch = $branch.split(" ")[1]
-                Copy-Item -Path "../$OutputPath/$($DocumentationSpecification.fileNameStem).md"
-                git config user.email "epac-wiki@example.com"
-                git config user.name "EPAC Wiki"
-                git add .
-                git commit -m "Update wiki with policy set documentation"
-                if ($WikiSPN) {
-                    git -c http.extraheader="AUTHORIZATION: bearer $AccessToken" push origin "$branch"
+                $originalLocation = Get-Location
+                try {
+                    Set-Location -Path "$adoWiki.wiki"
+                    $branch = git branch
+                    $branch = $branch.split(" ")[1]
+                    Copy-Item -Path "../$OutputPath/$($DocumentationSpecification.fileNameStem).md"
+                    git config user.email "epac-wiki@example.com"
+                    git config user.name "EPAC Wiki"
+                    git add .
+                    git commit -m "Update wiki with policy set documentation"
+                    if ($WikiSPN) {
+                        git -c http.extraheader="AUTHORIZATION: bearer $AccessToken" push origin "$branch"
+                    }
+                    else {
+                        git push origin "$branch"
+                    }
+                    Set-Location "../"
                 }
-                else {
-                    git push origin "$branch"
+                finally {
+                    Set-Location -LiteralPath $originalLocation.Path -ErrorAction Stop
+                    Remove-Item -LiteralPath (Join-Path $originalLocation.Path "$adoWiki.wiki") -Recurse -Force -ErrorAction Stop
                 }
-                Set-Location "../"
             }
             else {
                 Write-ModernStatus -Message "Policy Set created and pushing to ADO Wiki is enabled, however configurations are missing or incorrect. Skipping Wiki push." -Status "warning" -Indent 2

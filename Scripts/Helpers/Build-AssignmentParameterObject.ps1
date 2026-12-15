@@ -2,7 +2,8 @@ function Build-AssignmentParameterObject {
     # Recursive Function
     param(
         [hashtable] $AssignmentParameters,
-        [hashtable] $ParametersInPolicyDefinition
+        [hashtable] $ParametersInPolicyDefinition,
+        [switch] $KeepDefaultParameterValues
     )
 
     $parameterObject = @{}
@@ -16,8 +17,8 @@ function Build-AssignmentParameterObject {
                 }
                 $parameterDefinition = $ParametersInPolicyDefinition.$parameterName
                 $defaultValue = $parameterDefinition.defaultValue
-                if ($null -eq $defaultValue -or (-not (Confirm-ObjectValueEqualityDeep $defaultValue $assignmentParameterValue))) {
-                    # The parameter definition does not define a defaultValue or the assignment parameter value is not equal to the defined defaultValue
+                if ($KeepDefaultParameterValues -or $null -eq $defaultValue -or (-not (Confirm-ObjectValueEqualityDeep $defaultValue $assignmentParameterValue))) {
+                    # Keep explicit values when enabled, when no default is defined, or when the value differs from the default.
                     $parameterObject[$parameterName] = $assignmentParameterValue
                 }
             }

@@ -151,7 +151,7 @@ function Build-PolicyPlan {
             $parametersMatch, $incompatible = Confirm-ParametersDefinitionMatch `
                 -ExistingParametersObj $deployedDefinitionProperties.parameters `
                 -DefinedParametersObj $parameters
-            $policyRuleMatches = Confirm-ObjectValueEqualityDeep `
+            $policyRuleMatches = Confirm-PolicyRuleMatches `
                 $deployedDefinitionProperties.policyRule `
                 $policyRule
 

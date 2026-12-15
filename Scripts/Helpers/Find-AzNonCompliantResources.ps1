@@ -53,7 +53,7 @@ function Find-AzNonCompliantResources {
     }
     $query = ""
     if ($RemediationOnly -and $OnlyDefaultEnforcementMode -ne "Default") {
-        $query = "policyresources | where type == `"microsoft.policyinsights/policystates`" and properties.complianceState == `"NonCompliant`"$($effectFilter)"
+        $query = "policyresources | where type == `"microsoft.policyinsights/policystates`" and properties.complianceState == `"NonCompliant`"$($effectFilter) | order by id asc"
     }
     elseif ($RemediationOnly -and $OnlyDefaultEnforcementMode -eq "Default") {
         $query = @"
@@ -67,10 +67,11 @@ policyresources
     | extend assignmentId = tolower(id), enforcementMode = tostring(properties.enforcementMode)
 ) on assignmentId
 | where enforcementMode == "Default"
+| order by id asc
 "@
     }
     else {
-        $query = "policyresources | where type == `"microsoft.policyinsights/policystates`" and properties.complianceState == `"NonCompliant`"$($effectFilter)"
+        $query = "policyresources | where type == `"microsoft.policyinsights/policystates`" and properties.complianceState == `"NonCompliant`"$($effectFilter) | order by id asc"
     }
     Write-ModernStatus -Message "Azure Resource Graph Query: '$query'" -Status "processing" -Indent 2
     $result = @() + (Search-AzGraphAllItems -Query $query -ProgressItemName "Policy compliance records")

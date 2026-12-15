@@ -28,6 +28,15 @@
 .PARAMETER SkipNotScopedExemptions
     If set, skip exemptions that are not scoped.
 
+.PARAMETER FailOnExemptionError
+    Deprecated. Same as setting both FailOnMissingExemptionAssignment and FailOnMissingExemptionScope. Can't be combined with either.
+
+.PARAMETER FailOnMissingExemptionAssignment
+    If set, the plan fails when an exemption references a Policy Assignment, Policy or Policy Set that isn't found. Without it, the entry is skipped with a warning and any Exemption deployed from it is deleted.
+
+.PARAMETER FailOnMissingExemptionScope
+    If set, the plan fails when an exemption scope (resource, resource group or subscription) doesn't exist. Without it, the scope is skipped with a warning.
+
 .PARAMETER ReportMajorVersionUpdates
     Deprecated compatibility switch. Major version update information is now reported by default.
 
@@ -88,8 +97,14 @@ param (
 
     [switch]$SkipNotScopedExemptions,
 
-    [Parameter(HelpMessage = "If set, the plan will fail when exemptions reference assignments or scopes not found in the current root scope.")]
+    [Parameter(HelpMessage = "Deprecated. Same as setting both FailOnMissingExemptionAssignment and FailOnMissingExemptionScope.")]
     [bool] $FailOnExemptionError = $false,
+
+    [Parameter(HelpMessage = "If set, the plan fails when an exemption references a Policy Assignment, Policy or Policy Set that isn't found.")]
+    [switch] $FailOnMissingExemptionAssignment,
+
+    [Parameter(HelpMessage = "If set, the plan fails when an exemption scope (resource, resource group or subscription) doesn't exist.")]
+    [switch] $FailOnMissingExemptionScope,
 
     [Parameter(HelpMessage = "If set, shows detailed line-by-line diffs similar to terraform plan.")]
     [switch] $DetailedOutput,
@@ -103,6 +118,12 @@ param (
     [Parameter(HelpMessage = "If set, plans an upgrade to the latest major version for built-in assignments which do not specify definitionVersion in the assignment files.")]
     [switch] $AutoUpgradeMajorVersions
 )
+
+if ($FailOnExemptionError -and ($PSBoundParameters.ContainsKey('FailOnMissingExemptionAssignment') -or $PSBoundParameters.ContainsKey('FailOnMissingExemptionScope'))) {
+    throw "FailOnExemptionError can't be combined with FailOnMissingExemptionAssignment or FailOnMissingExemptionScope. Use the two switches on their own."
+}
+$failOnExemptionAssignmentError = $FailOnExemptionError -or $FailOnMissingExemptionAssignment
+$failOnExemptionScopeError = $FailOnExemptionError -or $FailOnMissingExemptionScope
 
 $PSDefaultParameterValues = @{
     "Write-Information:InformationVariable" = "+global:epacInfoStream"
@@ -517,7 +538,8 @@ if ($buildSelections.buildAny) {
                 -DeployedExemptions $deployedPolicyResources.policyExemptions `
                 -Exemptions $exemptions `
                 -SkipNotScopedExemptions `
-                -FailOnExemptionError $FailOnExemptionError `
+                -FailOnMissingAssignment $failOnExemptionAssignmentError `
+                -FailOnMissingScope $failOnExemptionScopeError `
                 -DetailedOutput:$DetailedOutput
         }
         else {
@@ -532,7 +554,8 @@ if ($buildSelections.buildAny) {
                 -Assignments $assignments `
                 -DeployedExemptions $deployedPolicyResources.policyExemptions `
                 -Exemptions $exemptions `
-                -FailOnExemptionError $FailOnExemptionError `
+                -FailOnMissingAssignment $failOnExemptionAssignmentError `
+                -FailOnMissingScope $failOnExemptionScopeError `
                 -DetailedOutput:$DetailedOutput
         }
     }

@@ -1,5 +1,6 @@
 BeforeAll {
     . (Join-Path $PSScriptRoot '../../../Scripts/Helpers/Confirm-ValidPolicyResourceName.ps1')
+    . (Join-Path $PSScriptRoot '../../../Scripts/Helpers/Confirm-ObjectValueEqualityDeep.ps1')
     . (Join-Path $PSScriptRoot '../../../Scripts/Helpers/Get-DeepCloneAsOrderedHashtable.ps1')
     . (Join-Path $PSScriptRoot '../../../Scripts/Helpers/Build-AssignmentParameterObject.ps1')
     . (Join-Path $PSScriptRoot '../../../Scripts/Helpers/Build-AssignmentDefinitionAtLeaf.ps1')
@@ -132,5 +133,24 @@ Describe 'Build-AssignmentDefinitionAtLeaf assignment name length' {
 
         $hasErrors | Should -BeTrue
         ($Error | Out-String) | Should -Match "64 characters"
+    }
+
+    It 'passes keepDefaultParameterValues to assignment parameter processing' {
+        $assignmentDefinition = New-TestAssignmentDefinition -Name 'default-parameter'
+        $assignmentDefinition.parameters = @{ effect = 'Audit' }
+        $script:combinedPolicyDetails.policies['/providers/Microsoft.Authorization/policyDefinitions/test-policy'].parameters = @{
+            effect = @{ defaultValue = 'Audit'; type = 'String' }
+        }
+        $script:pacEnvironment.keepDefaultParameterValues = $true
+
+        $hasErrors, $assignmentsList = Build-AssignmentDefinitionAtLeaf `
+            -PacEnvironment $script:pacEnvironment `
+            -AssignmentDefinition $assignmentDefinition `
+            -CombinedPolicyDetails $script:combinedPolicyDetails `
+            -PolicyRoleIds @{} `
+            -RoleDefinitions @{}
+
+        $hasErrors | Should -BeFalse
+        $assignmentsList[0].parameters.effect | Should -Be 'Audit'
     }
 }

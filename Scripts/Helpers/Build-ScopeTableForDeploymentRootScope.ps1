@@ -17,7 +17,7 @@ function Build-ScopeTableForDeploymentRootScope {
     $deploymentRootScopeSubscriptionId = $null
     $deploymentRootScopeManagementGroupName = $null
     $scopeSplat = $null
-    $resourceGroupQuery = "resourcecontainers | where type == 'microsoft.resources/subscriptions/resourcegroups'"
+    $resourceGroupQuery = "resourcecontainers | where type == 'microsoft.resources/subscriptions/resourcegroups' | order by id asc"
     if ($deploymentRootScope.StartsWith("/providers/Microsoft.Management/managementGroups/")) {
         $deploymentRootScopeManagementGroupName = $deploymentRootScope -replace "/providers/Microsoft.Management/managementGroups/"
         $scopeSplat = @{
@@ -29,7 +29,7 @@ function Build-ScopeTableForDeploymentRootScope {
         $scopeSplat = @{
             Subscription = $deploymentRootScopeSubscriptionId
         }
-        $resourceGroupQuery = "resourcecontainers | where type == 'microsoft.resources/subscriptions/resourcegroups' and subscriptionId == '$($deploymentRootScopeSubscriptionId)'"
+        $resourceGroupQuery = "resourcecontainers | where type == 'microsoft.resources/subscriptions/resourcegroups' and subscriptionId == '$($deploymentRootScopeSubscriptionId)' | order by id asc"
     }
     else {
         throw "Invalid deploymentRootScope: $deploymentRootScope"

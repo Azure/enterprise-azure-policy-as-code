@@ -47,7 +47,7 @@ function Get-AzPolicyExemptions {
         Write-Information "Retrieved $($count) $($ProgressItemName), collected $($exemptionsProcessed.Count) unique $($ProgressItemName)"
     }
     else {
-        $query = "PolicyResources | where type == 'microsoft.authorization/policyexemptions'"
+        $query = "PolicyResources | where type == 'microsoft.authorization/policyexemptions' | order by id asc"
         $policyResources = Search-AzGraphAllItems -Query $query -ProgressItemName $ProgressItemName
     }
 

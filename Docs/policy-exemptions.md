@@ -407,6 +407,19 @@ Legacy column `policyAssignmentId` is still supported for backward compatibility
   - Empty to exempt all Policies in the Policy Set
   - One of the [options as detailed above](#specifying-policydefinitionreferenceids)
 
+## Exemption errors
+
+By default, `Build-DeploymentPlans` logs a warning and skips an Exemption entry it can't plan. Two switches turn the two kinds of problem into plan failures:
+
+- `-FailOnMissingExemptionAssignment` fails the plan when an entry references a Policy Assignment, Policy or Policy Set that isn't found. Without it, renaming an Assignment without updating its Exemptions deletes the deployed Exemptions.
+- `-FailOnMissingExemptionScope` fails the plan when a scope in the entry (resource, resource group or subscription) doesn't exist. Without it, the scope is skipped and an Exemption already deployed there is kept. If resources come and go often in your estate, leave this off. A mistyped scope looks the same as a deleted one.
+
+```ps1
+Build-DeploymentPlans -PacEnvironmentSelector tenant -FailOnMissingExemptionAssignment
+```
+
+`-FailOnExemptionError $true` is deprecated. It's the same as setting both switches, and can't be combined with either.
+
 ## Moving from Excluded Scopes to Exemptions
 
 If you are moving from using excluded scopes to the use of exemptions the by default EPAC will not deploy new exemptions that are part of an assignment excluded scopes. As well as this - EPAC will delete any exemption if finds that is deployed to an excluded scope.

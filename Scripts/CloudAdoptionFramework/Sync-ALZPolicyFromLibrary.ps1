@@ -306,16 +306,16 @@ function Get-AMBAExtendedOutputPath {
 if ($Tag -eq "") {
     switch ($Type) {
         'ALZ' {
-            $Tag = "platform/alz/2026.10.0"
+            $Tag = "platform/alz/2026.11.0"
         }
         'FSI' {
             $Tag = "platform/fsi/2025.03.0"
         }
         'AMBA' {
-            $Tag = "platform/amba/2026.06.2"
+            $Tag = "platform/amba/2026.10.0"
         }
         'SLZ' {
-            $Tag = "platform/slz/2026.10.0"
+            $Tag = "platform/slz/2026.11.0"
         }
     }
 }

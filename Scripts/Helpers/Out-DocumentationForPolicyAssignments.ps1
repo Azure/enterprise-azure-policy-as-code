@@ -252,27 +252,34 @@ function Out-DocumentationForPolicyAssignments {
             $assignmentId = $item.assignmentId
             if ($assignmentsDetails.ContainsKey($assignmentId)) {
                 $assignmentsDetail = $assignmentsDetails.$assignmentId
+                # Azure treats a missing enforcementMode as Default
+                $enforcementMode = $assignmentsDetail.assignment.properties.enforcementMode
+                if ([string]::IsNullOrEmpty($enforcementMode)) {
+                    $enforcementMode = "Default"
+                }
                 if ($assignmentsDetail.policySetId) {
                     $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
+                    $null = $allLines.Add("| Enforcement mode | $($enforcementMode) |")
                     $null = $allLines.Add("| Policy Set | ``$($assignmentsDetail.displayName)`` |")
                     $null = $allLines.Add("| Policy Set Id | $($assignmentsDetail.policySetId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
                     $null = $allLines.Add("| Category | ``$($assignmentsDetail.category)`` |")
-                    $null = $allLines.Add("| Description | $($assignmentsDetail.description) |")  
+                    $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
                 if (!$assignmentsDetail.policySetId -and $assignmentsDetail.policyDefinitionId) {
                     $null = $allLines.Add("`n$leadingHeadingHashtag## Assignment: ``$($assignmentsDetail.assignment.properties.displayName)```n")
                     $null = $allLines.Add("| Property | Value |")
                     $null = $allLines.Add("| :------- | :---- |")
                     $null = $allLines.Add("| Assignment Id | $($assignmentId) |")
+                    $null = $allLines.Add("| Enforcement mode | $($enforcementMode) |")
                     $null = $allLines.Add("| Policy | ``$($assignmentsDetail.displayName)`` |")
                     $null = $allLines.Add("| Policy Definition Id | $($assignmentsDetail.policyDefinitionId) |")
                     $null = $allLines.Add("| Type | $($assignmentsDetail.policyType) |")
                     $null = $allLines.Add("| Category | ``$($assignmentsDetail.category)`` |")
-                    $null = $allLines.Add("| Description | $($assignmentsDetail.description) |")  
+                    $null = $allLines.Add("| Description | $(ConvertTo-MarkdownCellText $assignmentsDetail.description) |")  
                 }
             }
         }
@@ -345,9 +352,8 @@ function Out-DocumentationForPolicyAssignments {
                     $groupNamesText = "| "
                 }
             }
-            # Escape |, which would end the table cell
-            $policyDisplayName = $_.displayName -replace '\|', '\|'
-            $policyDescription = $_.description -replace '\|', '\|'
+            $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+            $policyDescription = ConvertTo-MarkdownCellText $_.description
             # Add to Main Markdown
             $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) $($groupNamesText)|$($addedEffectColumns)")
             # Add to sub-page markdown
@@ -457,9 +463,8 @@ function Out-DocumentationForPolicyAssignments {
                     }
                 }
                 if ($hasParameters) {
-                    # Escape |, which would end the table cell
-                    $policyDisplayName = $_.displayName -replace '\|', '\|'
-                    $policyDescription = $_.description -replace '\|', '\|'
+                    $policyDisplayName = ConvertTo-MarkdownCellText $_.displayName
+                    $policyDescription = ConvertTo-MarkdownCellText $_.description
                     # Add to main markdown
                     $null = $allLines.Add("| $($_.category) | **$($policyDisplayName)**$($inTableAfterDisplayNameBreak)$($policyDescription) |$($addedParametersColumns)")
                     # Add to sub-page markdown
@@ -717,6 +722,10 @@ function Out-DocumentationForPolicyAssignments {
         $adoProj = $wikiCfg.adoProject
         $adoWiki = $wikiCfg.adoWiki
 
+        if (Test-Path -LiteralPath "$adoWiki.wiki") {
+            Write-Error "Cannot clone the Azure DevOps Wiki: '$adoWiki.wiki' already exists." -ErrorAction Stop
+        }
+
         # Clone down wiki
         if ($WikiSPN) {
             Write-ModernStatus -Message "Using Service Principal for Wiki clone" -Status "info" -Indent 2
@@ -747,41 +756,48 @@ function Out-DocumentationForPolicyAssignments {
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Failed to clone the Azure DevOps Wiki repository (exit code $LASTEXITCODE)." -ErrorAction Stop
         }
-        Set-Location -Path "$adoWiki.wiki"
-        $branch = git branch
-        $branch = $branch.split(" ")[1]
-        # Copy main markdown file into wiki
-        Copy-Item -Path "../$OutputPath/$($DocumentationSpecification.fileNameStem).md"
-        # Configure dummy email and user (required)
-        git config user.email "epac-wiki@example.com"
-        git config user.name "EPAC Wiki"
-        # Add changes to commit
-        git add .
-        # Check if a folder exist that holds the sub pages
-        if (-not (Test-Path -Path "$($DocumentationSpecification.fileNameStem)")) {
-            # Create folder if does not exist
-            New-Item -Path "$($DocumentationSpecification.fileNameStem)" -ItemType Directory
+        $originalLocation = Get-Location
+        try {
+            Set-Location -Path "$adoWiki.wiki"
+            $branch = git branch
+            $branch = $branch.split(" ")[1]
+            # Copy main markdown file into wiki
+            Copy-Item -Path "../$OutputPath/$($DocumentationSpecification.fileNameStem).md"
+            # Configure dummy email and user (required)
+            git config user.email "epac-wiki@example.com"
+            git config user.name "EPAC Wiki"
+            # Add changes to commit
+            git add .
+            # Check if a folder exist that holds the sub pages
+            if (-not (Test-Path -Path "$($DocumentationSpecification.fileNameStem)")) {
+                # Create folder if does not exist
+                New-Item -Path "$($DocumentationSpecification.fileNameStem)" -ItemType Directory
+            }
+            # Copy all individual services markdown files
+            $services = Get-ChildItem -Path "../$OutputPathServices"
+            # Move into folder
+            Set-Location -Path "$($DocumentationSpecification.fileNameStem)"
+            # Remove files that currently exist in file to ensure fresh updates
+            Get-ChildItem -Path . -File | Remove-Item
+            # Copy over new individual services markdown files
+            foreach ($file in $services) {
+                Copy-Item $file .
+            }
+            # Commit and push up to Wiki
+            git add .
+            git commit -m "Update wiki with the latest markdown files"
+            if ($WikiSPN) {
+                git -c http.extraheader="AUTHORIZATION: bearer $AccessToken" push origin "$branch"
+            }
+            else {
+                git push origin "$branch"
+            }
+            Set-Location "../../"
         }
-        # Copy all individual services markdown files
-        $services = Get-ChildItem -Path "../$OutputPathServices"
-        # Move into folder
-        Set-Location -Path "$($DocumentationSpecification.fileNameStem)"
-        # Remove files that currently exist in file to ensure fresh updates
-        Get-ChildItem -Path . -File | Remove-Item
-        # Copy over new individual services markdown files
-        foreach ($file in $services) {
-            Copy-Item $file .
+        finally {
+            Set-Location -LiteralPath $originalLocation.Path -ErrorAction Stop
+            Remove-Item -LiteralPath (Join-Path $originalLocation.Path "$adoWiki.wiki") -Recurse -Force -ErrorAction Stop
         }
-        # Commit and push up to Wiki
-        git add .
-        git commit -m "Update wiki with the latest markdown files"  
-        if ($WikiSPN) {
-            git -c http.extraheader="AUTHORIZATION: bearer $AccessToken" push origin "$branch"
-        }
-        else {
-            git push origin "$branch"
-        }
-        Set-Location "../../"
     }
     Write-ModernStatus -Message "Complete" -Status "success" -Indent 2
 }
