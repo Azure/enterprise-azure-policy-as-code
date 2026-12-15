@@ -32,4 +32,4 @@ jobs:
       - name: Run CloudAdoptionFramework tests
         run: |
           Import-Module Pester -MinimumVersion 5.7.1 -Force
-          Invoke-Pester -Path '.\Tests\CloudAdoptionFramework' -Output Detailed
+          Invoke-Pester -Path '.\Tests\CloudAdoptionFramework' -Output Detailed -CI

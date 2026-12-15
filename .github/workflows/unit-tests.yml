@@ -1,0 +1,42 @@
+name: Unit tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/unit-tests.yml"
+      - "Scripts/**"
+      - "Tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  pester:
+    name: Run Pester suite
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Pester
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
+
+      # Tests/CloudAdoptionFramework runs in alz-sync-tests.yml
+      - name: Run unit tests
+        run: |
+          # The pwsh shell sets 'Stop', but the tests expect the default, where Write-Error doesn't throw
+          $ErrorActionPreference = 'Continue'
+          Import-Module Pester -MinimumVersion 5.7.1 -Force
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = @('.\Tests\Helpers', '.\Tests\Deploy', '.\Tests\Operations') | Where-Object { Test-Path $_ }
+          $configuration.Run.Exit = $true
+          $configuration.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $configuration
