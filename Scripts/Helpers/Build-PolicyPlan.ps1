@@ -74,9 +74,7 @@ function Build-PolicyPlan {
                 continue
             }
         }
-        if (!$metadata.ContainsKey("deployedBy")) {
-            $metadata.deployedBy = $PacEnvironment.deployedBy
-        }
+        Set-DefaultDeployedByMetadata -Metadata $metadata -DefaultDeployedBy $PacEnvironment.deployedBy
 
         # Core syntax error checking
         if ($null -eq $name) {
