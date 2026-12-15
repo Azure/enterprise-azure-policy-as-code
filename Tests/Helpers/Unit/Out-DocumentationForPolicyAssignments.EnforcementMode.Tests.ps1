@@ -1,6 +1,7 @@
 BeforeAll {
     $helpers = Join-Path $PSScriptRoot '..\..\..\Scripts\Helpers'
     . (Join-Path $helpers 'Out-DocumentationForPolicyAssignments.ps1')
+    . (Join-Path $helpers 'ConvertTo-MarkdownCellText.ps1')
     . (Join-Path $helpers 'Write-ModernOutput.ps1')
 
     function Get-AssignmentTables {

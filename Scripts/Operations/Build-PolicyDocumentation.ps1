@@ -730,12 +730,10 @@ foreach ($file in $files) {
                 $environmentCategories = $tempEnvironmentCategory
             }
 
-            # Logic to move Tenant Root group to the first entry / column on Markdown
-            $tenantRootCategory = $environmentCategories | Where-Object { $_.environmentCategory -eq "Tenant Root Group" }
-            if ($null -ne $tenantRootCategory) {
-                $environmentCategories = $environmentCategories | Where-Object { $_.environmentCategory -ne "Tenant Root Group" }
-                $environmentCategories = , $tenantRootCategory + $environmentCategories
-            }
+            # Sort categories (Tenant Root Group first) and their assignments, so the output is the same from run to run
+            $environmentCategories = Get-SortedDocumentationCategories `
+                -EnvironmentCategories $environmentCategories `
+                -PolicyAssignments $policyResourceDetails.policyAssignments
 
             $documentAssignments = $documentationSpec.documentAssignments
             # Check if the member already exists
