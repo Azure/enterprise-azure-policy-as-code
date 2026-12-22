@@ -614,6 +614,7 @@ function Out-DocumentationForPolicySets {
                     Write-Error "Failed to clone the Azure DevOps Wiki repository (exit code $LASTEXITCODE)." -ErrorAction Stop
                 }
                 $originalLocation = Get-Location
+                $keepClone = $false
                 try {
                     Set-Location -Path "$adoWiki.wiki"
                     $branch = git branch
@@ -629,11 +630,23 @@ function Out-DocumentationForPolicySets {
                     else {
                         git push origin "$branch"
                     }
+                    if ($LASTEXITCODE -ne 0) {
+                        $pushExitCode = $LASTEXITCODE
+                        $keepClone = $true
+                        if (-not $WikiSPN) {
+                            # Do not leave the PAT behind in the .git/config of the clone we keep
+                            git remote set-url origin (Get-AdoWikiRepositoryUrl -Organization $adoOrg -Project $adoProj -Wiki $adoWiki)
+                        }
+                        $clonePath = Join-Path $originalLocation.Path "$adoWiki.wiki"
+                        Write-Error "Failed to push to the Azure DevOps Wiki repository (exit code $pushExitCode). The local clone with the unpublished commit was kept at '$clonePath'. Push or remove it before the next run." -ErrorAction Stop
+                    }
                     Set-Location "../"
                 }
                 finally {
                     Set-Location -LiteralPath $originalLocation.Path -ErrorAction Stop
-                    Remove-Item -LiteralPath (Join-Path $originalLocation.Path "$adoWiki.wiki") -Recurse -Force -ErrorAction Stop
+                    if (-not $keepClone) {
+                        Remove-Item -LiteralPath (Join-Path $originalLocation.Path "$adoWiki.wiki") -Recurse -Force -ErrorAction Stop
+                    }
                 }
             }
             else {
