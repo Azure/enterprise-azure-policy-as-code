@@ -84,3 +84,49 @@ Describe 'Out-PolicyExemptions null metadata' {
         $metadata.PSObject.Properties.Name | Should -Not -Contain 'customNull'
     }
 }
+
+Describe 'Out-PolicyExemptions resourceSelectors in <file>' -ForEach @(
+    @{ file = 'active-exemptions'; activeOnly = $true }
+    @{ file = 'all-exemptions'; activeOnly = $false }
+) {
+    BeforeAll {
+        $exemptions = @{}
+        foreach ($name in 'withSelector', 'withoutSelector') {
+            $exemptions[$name] = @{
+                name               = $name
+                exemptionCategory  = 'Waiver'
+                scope              = '/providers/Microsoft.Management/managementGroups/test'
+                policyAssignmentId = '/providers/Microsoft.Authorization/policyAssignments/test'
+                status             = 'active'
+            }
+        }
+        $exemptions.withSelector.resourceSelectors = @(
+            @{ name = 'location'; selectors = @(@{ kind = 'resourceLocation'; in = @('westeurope') }) }
+        )
+
+        Out-PolicyExemptions `
+            -Exemptions $exemptions `
+            -Assignments @{} `
+            -PacEnvironment @{ pacSelector = 'test' } `
+            -PolicyExemptionsFolder $TestDrive `
+            -OutputJson `
+            -OutputCsv `
+            -ActiveExemptionsOnly:$activeOnly
+
+        $jsonExport = Get-Content -Raw -Path (Join-Path $TestDrive "test/$file.json") | ConvertFrom-Json
+        $csvExport = Import-Csv -Path (Join-Path $TestDrive "test/$file.csv")
+    }
+
+    It 'writes a single resource selector as a JSON array' {
+        $expected = '[{"name":"location","selectors":[{"kind":"resourceLocation","in":["westeurope"]}]}]'
+        $jsonRow = $jsonExport.exemptions | Where-Object name -eq 'withSelector'
+        ConvertTo-Json $jsonRow.resourceSelectors -Depth 100 -Compress | Should -BeExactly $expected
+        $csvRow = $csvExport | Where-Object name -eq 'withSelector'
+        $csvRow.resourceSelectors | Should -BeExactly $expected
+    }
+
+    It 'leaves the CSV cell empty without resource selectors' {
+        $csvRow = $csvExport | Where-Object name -eq 'withoutSelector'
+        $csvRow.resourceSelectors | Should -BeExactly ''
+    }
+}

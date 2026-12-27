@@ -167,19 +167,19 @@ function Out-PolicyExemptions {
                     Remove-NullFields $orderedMeta
                     $array.Metadata = $orderedMeta
                 }
-                # Logic to order resourceSelectors
+                # Logic to order resourceSelectors ([array] keeps a list with one item as a JSON array)
                 if ($null -ne $array.resourceSelectors) {         
-                    $array.resourceSelectors = $array.resourceSelectors | ForEach-Object {
+                    $array.resourceSelectors = [array]($array.resourceSelectors | ForEach-Object {
                         [PSCustomObject]@{
                             name      = $_.name
-                            selectors = ($_.selectors | ForEach-Object {
+                            selectors = [array]($_.selectors | ForEach-Object {
                                     $obj = [ordered]@{ kind = $_.kind }
                                     if ($_.in) { $obj["in"] = $_.in }
                                     if ($_.notIn) { $obj["notIn"] = $_.notIn }
                                     [PSCustomObject]$obj
                                 })
                         }
-                    }
+                    })
                 }
             }
             $jsonFile = "$stem.$FileExtension"
@@ -221,20 +221,20 @@ function Out-PolicyExemptions {
                     $orderedMetadata = (ConvertTo-Json $orderedMeta -Depth 100 -Compress).ToString()
                     $array.Metadata = $orderedMetadata
                 }
-                # Logic to order resourceSelectors
-                if ($null -ne $array.resourceSelectors) {  
+                # Logic to order resourceSelectors ([array] keeps a list with one item as a JSON array)
+                if ($array.resourceSelectors) {
                     $tempResourceSelectors = $array.resourceSelectors | ConvertFrom-Json -Depth 100       
-                    $tempResourceSelectors = $tempResourceSelectors | ForEach-Object {
+                    $tempResourceSelectors = [array]($tempResourceSelectors | ForEach-Object {
                         [PSCustomObject]@{
                             name      = $_.name
-                            selectors = ($_.selectors | ForEach-Object {
+                            selectors = [array]($_.selectors | ForEach-Object {
                                     $obj = [ordered]@{ kind = $_.kind }
                                     if ($_.in) { $obj["in"] = $_.in }
                                     if ($_.notIn) { $obj["notIn"] = $_.notIn }
                                     [PSCustomObject]$obj
                                 })
                         }
-                    }
+                    })
                     $array.resourceSelectors = (ConvertTo-Json $tempResourceSelectors -Depth 100 -Compress).ToString()
                 }
             }
@@ -291,19 +291,19 @@ function Out-PolicyExemptions {
                     Remove-NullFields $orderedMeta
                     $array.Metadata = $orderedMeta
                 }
-                # Logic to order resourceSelectors
+                # Logic to order resourceSelectors ([array] keeps a list with one item as a JSON array)
                 if ($null -ne $array.resourceSelectors) {         
-                    $array.resourceSelectors = $array.resourceSelectors | ForEach-Object {
+                    $array.resourceSelectors = [array]($array.resourceSelectors | ForEach-Object {
                         [PSCustomObject]@{
                             name      = $_.name
-                            selectors = ($_.selectors | ForEach-Object {
+                            selectors = [array]($_.selectors | ForEach-Object {
                                     $obj = [ordered]@{ kind = $_.kind }
                                     if ($_.in) { $obj["in"] = $_.in }
                                     if ($_.notIn) { $obj["notIn"] = $_.notIn }
                                     [PSCustomObject]$obj
                                 })
                         }
-                    }
+                    })
                 }
             }
             $jsonFile = "$stem.$FileExtension"
@@ -347,20 +347,20 @@ function Out-PolicyExemptions {
                     $orderedMetadata = (ConvertTo-Json $orderedMeta -Depth 100 -Compress).ToString()
                     $array.Metadata = $orderedMetadata
                 }
-                # Logic to order resourceSelectors
-                if ($null -ne $array.resourceSelectors) {  
+                # Logic to order resourceSelectors ([array] keeps a list with one item as a JSON array)
+                if ($array.resourceSelectors) {
                     $tempResourceSelectors = $array.resourceSelectors | ConvertFrom-Json -Depth 100       
-                    $tempResourceSelectors = $tempResourceSelectors | ForEach-Object {
+                    $tempResourceSelectors = [array]($tempResourceSelectors | ForEach-Object {
                         [PSCustomObject]@{
                             name      = $_.name
-                            selectors = ($_.selectors | ForEach-Object {
+                            selectors = [array]($_.selectors | ForEach-Object {
                                     $obj = [ordered]@{ kind = $_.kind }
                                     if ($_.in) { $obj["in"] = $_.in }
                                     if ($_.notIn) { $obj["notIn"] = $_.notIn }
                                     [PSCustomObject]$obj
                                 })
                         }
-                    }
+                    })
                     $array.resourceSelectors = (ConvertTo-Json $tempResourceSelectors -Depth 100 -Compress).ToString()
                 }
             }
