@@ -62,7 +62,8 @@ function Confirm-ParametersUsageMatches {
             $definedParameterValue = $definedParameter.value
         }
         
-        if (!(Confirm-ObjectValueEqualityDeep $existingParameterValue $definedParameterValue)) {
+        # array order matters in parameter values, a policy rule can index into them
+        if (!(Confirm-ObjectValueEqualityDeep $existingParameterValue $definedParameterValue -OrderSensitiveArrays)) {
             return $false
         }
     }

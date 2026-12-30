@@ -17,7 +17,7 @@ function Build-AssignmentParameterObject {
                 }
                 $parameterDefinition = $ParametersInPolicyDefinition.$parameterName
                 $defaultValue = $parameterDefinition.defaultValue
-                if ($KeepDefaultParameterValues -or $null -eq $defaultValue -or (-not (Confirm-ObjectValueEqualityDeep $defaultValue $assignmentParameterValue))) {
+                if ($KeepDefaultParameterValues -or $null -eq $defaultValue -or (-not (Confirm-ObjectValueEqualityDeep $defaultValue $assignmentParameterValue -OrderSensitiveArrays))) {
                     # Keep explicit values when enabled, when no default is defined, or when the value differs from the default.
                     $parameterObject[$parameterName] = $assignmentParameterValue
                 }
