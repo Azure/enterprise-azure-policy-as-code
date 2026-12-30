@@ -27,6 +27,18 @@ Describe 'Build-AssignmentParameterObject' {
         $result.noDefault | Should -Be 'value'
     }
 
+    It 'keeps an array value that differs from the default only in order' {
+        $result = Build-AssignmentParameterObject `
+            -AssignmentParameters @{ locations = @('westus', 'eastus'); zones = @('1', '2') } `
+            -ParametersInPolicyDefinition @{
+                locations = @{ defaultValue = @('eastus', 'westus') }
+                zones     = @{ defaultValue = @('1', '2') }
+            }
+
+        $result.Keys | Should -Be @('locations')
+        $result.locations | Should -Be @('westus', 'eastus')
+    }
+
     It 'keeps values equal to scalar, array, and object defaults when enabled' {
         $assignmentParameters = @{
             effect = 'Audit'

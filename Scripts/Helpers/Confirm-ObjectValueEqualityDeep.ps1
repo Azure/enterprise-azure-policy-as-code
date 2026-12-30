@@ -5,7 +5,10 @@ function Confirm-ObjectValueEqualityDeep {
         $Object1,
 
         [Parameter(Position = 1)]
-        $Object2
+        $Object2,
+
+        # Require array elements to be in the same position, including in nested arrays.
+        [switch] $OrderSensitiveArrays
     )
 
     if ($null -eq $Object1 -or $null -eq $Object2) {
@@ -65,6 +68,16 @@ function Confirm-ObjectValueEqualityDeep {
             }
             if ($Object1.Count -ne $Object2.Count) {
                 return $false
+            }
+            elseif ($OrderSensitiveArrays) {
+                $list1 = @($Object1)
+                $list2 = @($Object2)
+                for ($i = 0; $i -lt $list1.Count; $i++) {
+                    if (!(Confirm-ObjectValueEqualityDeep $list1[$i] $list2[$i] -OrderSensitiveArrays)) {
+                        return $false
+                    }
+                }
+                return $true
             }
             else {
                 # iterate and recurse
@@ -175,7 +188,7 @@ function Confirm-ObjectValueEqualityDeep {
                         $item2 = $Object2.$key2
                     }
                 }
-                $match = Confirm-ObjectValueEqualityDeep $item1 $item2
+                $match = Confirm-ObjectValueEqualityDeep $item1 $item2 -OrderSensitiveArrays:$OrderSensitiveArrays
                 if (!$match) {
                     return $false
                 }

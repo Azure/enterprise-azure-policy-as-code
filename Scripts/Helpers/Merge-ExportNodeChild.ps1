@@ -14,7 +14,7 @@ function Merge-ExportNodeChild {
         switch ($PropertyName) {
             parameters {
                 # temp for debugging, default will handle later
-                $match = Confirm-ObjectValueEqualityDeep $childPropertyValue $PropertyValue
+                $match = Confirm-ObjectValueEqualityDeep $childPropertyValue $PropertyValue -OrderSensitiveArrays
                 # if (!$match) {
                 #     $test = Confirm-ObjectValueEqualityDeep $childPropertyValue $PropertyValue
                 # }
