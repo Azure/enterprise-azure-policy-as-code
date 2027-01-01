@@ -207,6 +207,65 @@ Describe 'ALZ sync assignment regressions' {
         { Invoke-SyncFixture -AssignmentsOnly:$false | Out-Null } | Should -Throw
     }
 
+    Context 'Local ALZ definitions absent from the library' {
+        BeforeEach {
+            $currentPolicy = @{ name = 'Current-Policy'; properties = @{ metadata = @{ category = 'Test' } } }
+            $currentSet = @{
+                name = 'Current-Set'
+                properties = @{ metadata = @{ category = 'Test' }; policyDefinitions = @() }
+            }
+            $currentPolicy | ConvertTo-Json -Depth 10 |
+                Set-Content (Join-Path $script:LibraryRoot 'platform/alz/policy_definitions/current.json')
+            $currentSet | ConvertTo-Json -Depth 10 |
+                Set-Content (Join-Path $script:LibraryRoot 'platform/alz/policy_set_definitions/current.json')
+
+            $script:LocalDefinitions = @(
+                @{ File = 'policyDefinitions/ALZ/Old/retained-policy.json'; Name = 'Retired-Policy' }
+                @{ File = 'policySetDefinitions/ALZ/Old/retained-set.jsonc'; Name = 'Retired-Set' }
+                @{ File = 'policyDefinitions/ALZ/Old/alias-current.json'; Name = 'current-policy' }
+                @{ File = 'policySetDefinitions/ALZ/Old/alias-current.json'; Name = 'Current-Set' }
+                @{ File = 'policyDefinitions/AMBA/Old/other-source.json'; Name = 'Other-Source' }
+            )
+            foreach ($definition in $script:LocalDefinitions) {
+                $definition.Path = Join-Path $script:DefinitionsRoot $definition.File
+                $null = New-Item -ItemType Directory -Path (Split-Path $definition.Path) -Force
+                @{ name = $definition.Name; properties = @{} } | ConvertTo-Json |
+                    Set-Content $definition.Path
+                $definition.Hash = (Get-FileHash -LiteralPath $definition.Path).Hash
+            }
+            $script:MalformedDefinition = Join-Path $script:DefinitionsRoot 'policyDefinitions/ALZ/Old/malformed.json'
+            'not JSON' | Set-Content $script:MalformedDefinition
+            $script:UnnamedDefinition = Join-Path $script:DefinitionsRoot 'policyDefinitions/ALZ/Old/unnamed.json'
+            '{"name":["a","b"]}' | Set-Content $script:UnnamedDefinition
+        }
+
+        It 'reports missing names for both definition types without deleting or changing local files' {
+            $output = Invoke-SyncFixture -AssignmentsOnly:$false 6>&1 | Out-String
+            foreach ($definition in $script:LocalDefinitions[0..1]) {
+                $output | Should -Match "$($definition.Name)'.*absent from the selected library"
+                $output | Should -Match ([regex]::Escape($definition.Path))
+            }
+            $output | Should -Not -Match "(Current-Policy|Current-Set|Other-Source)'.*absent from the selected library"
+            $output | Should -Match 'Could not inspect local ALZ definition.*malformed.json'
+            $output | Should -Match 'Could not identify the name of local ALZ definition.*unnamed.json'
+            $output | Should -Match 'sync completed successfully'
+            foreach ($definition in $script:LocalDefinitions) {
+                (Get-FileHash -LiteralPath $definition.Path).Hash | Should -Be $definition.Hash
+            }
+            Get-Content -LiteralPath $script:MalformedDefinition | Should -Be 'not JSON'
+            Get-Content -LiteralPath $script:UnnamedDefinition | Should -Be '{"name":["a","b"]}'
+        }
+
+        It 'does not report missing definitions when syncing assignments only' {
+            $output = Invoke-SyncFixture 6>&1 | Out-String
+            $output | Should -Not -Match 'absent from the selected library'
+            $output | Should -Not -Match 'Could not inspect local ALZ definition'
+            foreach ($definition in $script:LocalDefinitions) {
+                (Get-FileHash -LiteralPath $definition.Path).Hash | Should -Be $definition.Hash
+            }
+        }
+    }
+
     Context 'Private DNS assignments' {
         BeforeEach {
             $script:LibraryAssignment.name = 'Deploy-Private-DNS-Zones'

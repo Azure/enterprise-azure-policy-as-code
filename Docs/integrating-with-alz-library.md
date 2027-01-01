@@ -33,6 +33,10 @@ For SLZ, `New-ALZPolicyDefaultStructure` now includes `archetypeScopeMappings` i
 4. Update any downstream automation that relies on old folder names, file names, or assignment names.
 5. Run `Build-DeploymentPlans` only after the artifact comparison is accepted.
 
+### Review definitions retained from earlier ALZ library versions
+
+During a full ALZ sync (not `-SyncAssignmentsOnly`), EPAC reports local policy and policy set definitions in the ALZ output folders whose names are not in the selected library version. These are review candidates, not proof that the definitions should be removed. The report does not delete or modify these files; some may be intentionally retained custom definitions. Review the reported names and paths and check existing assignment dependencies before making cleanup decisions.
+
 ## Pre-requisites
 
 To use the ALZ policies in an environment successfully there are some Azure Resources that need to be created. This is normally completed by using one of the ALZ accelerators to deploy the environment however if you have written your own code or modified the default deployment ensure you have the following resources in place to support the ALZ policies.
