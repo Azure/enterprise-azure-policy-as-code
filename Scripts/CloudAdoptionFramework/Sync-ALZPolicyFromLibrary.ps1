@@ -685,6 +685,8 @@ if (-not $SyncAssignmentsOnly -and $Type -eq "AMBA" -and $SyncAMBAExtendedPolici
 }
 
 if (-not($SyncAssignmentsOnly) -and $Type -ne "SLZ") {
+    $libraryPolicyNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $libraryPolicySetNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     Write-ModernSection -Title "Creating Policy Definition Objects" -Indent 0
     #region Create policy definition objects
     foreach ($file in Get-ChildItem -Path "$LibraryPath/platform/$($Type.ToLower())/policy_definitions" -Recurse -File -Include *.json) {
@@ -696,6 +698,7 @@ if (-not($SyncAssignmentsOnly) -and $Type -ne "SLZ") {
         }
         $category = $baseTemplate.properties.Metadata.category
         ([PSCustomObject]$baseTemplate | Select-Object -Property "`$schema", name, properties | ConvertTo-Json -Depth 50) -replace "\[\[", "[" | New-Item -Path "$DefinitionsRootFolder/policyDefinitions/$Type/$category" -ItemType File -Name "$($fileContent.name).json" -Force -ErrorAction Stop
+        [void]$libraryPolicyNames.Add($fileContent.name)
         [void]$syncedPolicyDefinitionNames.Add(($fileContent.name -replace "/", "_" -replace "%", "pc"))
         [void]$syncedPolicyDefinitionPaths.Add([IO.Path]::GetFullPath("$DefinitionsRootFolder/policyDefinitions/$Type/$category/$($fileContent.name).json"))
     }
@@ -755,6 +758,43 @@ if (-not($SyncAssignmentsOnly) -and $Type -ne "SLZ") {
             -replace "variables\('scope'\)", "'/providers/Microsoft.Management/managementGroups/$managementGroupId'" `
             -replace "(?<!'true)', '(?!false)", "" `
             -replace "\[concat\(('(.+)')\)\]", "`$2" | New-Item -Path "$DefinitionsRootFolder/policySetDefinitions/$Type/$category" -ItemType File -Name "$($fileContent.name).json" -Force -ErrorAction Stop
+        [void]$libraryPolicySetNames.Add($fileContent.name)
+    }
+    if ($Type -eq "ALZ") {
+        # Report by definition name, not filename/category, and leave all local files untouched.
+        foreach ($catalogue in @(
+                @{ Root = "policyDefinitions/ALZ"; Names = $libraryPolicyNames; Kind = "policy definition" }
+                @{ Root = "policySetDefinitions/ALZ"; Names = $libraryPolicySetNames; Kind = "policy set definition" }
+            )) {
+            $localRoot = Join-Path $DefinitionsRootFolder $catalogue.Root
+            if (-not (Test-Path -LiteralPath $localRoot -PathType Container)) {
+                continue
+            }
+            try {
+                $localFiles = @(Get-ChildItem -LiteralPath $localRoot -Recurse -File -ErrorAction Stop |
+                    Where-Object Extension -in @(".json", ".jsonc") | Sort-Object FullName)
+            }
+            catch {
+                Write-ModernStatus -Message "Could not inspect local ALZ definitions in '$localRoot': $($_.Exception.Message)" -Status "warning" -Indent 2
+                continue
+            }
+            foreach ($localFile in $localFiles) {
+                try {
+                    $localDefinition = Get-Content -LiteralPath $localFile.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+                }
+                catch {
+                    Write-ModernStatus -Message "Could not inspect local ALZ definition '$($localFile.FullName)': $($_.Exception.Message)" -Status "warning" -Indent 2
+                    continue
+                }
+                if ($localDefinition.name -isnot [string] -or [string]::IsNullOrWhiteSpace($localDefinition.name)) {
+                    Write-ModernStatus -Message "Could not identify the name of local ALZ definition '$($localFile.FullName)'." -Status "warning" -Indent 2
+                    continue
+                }
+                if (-not $catalogue.Names.Contains($localDefinition.name)) {
+                    Write-ModernStatus -Message "Local ALZ $($catalogue.Kind) '$($localDefinition.name)' is absent from the selected library: '$($localFile.FullName)'. Retained for review." -Status "warning" -Indent 2
+                }
+            }
+        }
     }
     Write-ModernSection -Title "Creating Assignment Objects" -Indent 0
 }
